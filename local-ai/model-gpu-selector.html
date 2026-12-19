@@ -819,14 +819,19 @@ function pickPlacement(w,h,vw,vh,r,p,top0=0,gap=8){
 window.__pickPlacement=pickPlacement;
 window.__dash={get devs(){return devs},D,S,applyDev,evalM,render};
 function placeTip(el){
+  // measure at left:0, then LOCK the width: shrink-to-fit would narrow the tip near the right edge,
+  // it would wrap one more line and grow onto the cursor (found by tooltip_check.js, 2026-12-19)
   tip.style.left='0px'; tip.style.top='0px'; tip.style.width='';
+  const vw=document.documentElement.clientWidth; // excludes the scrollbar
+  if(!tip.offsetWidth){requestAnimationFrame(()=>{if(tipFor===el&&tip.matches(':popover-open'))placeTip(el);});return;} // not rendered yet: locking 0 would squeeze it
+  tip.style.width=Math.min(tip.offsetWidth,vw-16)+'px';
   const r=el.getBoundingClientRect(), p=viaPointer?pointer:null, top0=chromeTop(el);
-  let res=pickPlacement(tip.offsetWidth,tip.offsetHeight,innerWidth,innerHeight,r,p,top0);
+  let res=pickPlacement(tip.offsetWidth,tip.offsetHeight,vw,innerHeight,r,p,top0);
   if(res.fallback){ // narrow viewport: shrink the tip into the wider side of the cursor, then place again
-    const room=Math.floor(Math.max(res.spaceL,res.spaceR));
+    const room=Math.floor(Math.max(res.spaceL,res.spaceR)), w0=tip.style.width;
     if(room>=140&&room<tip.offsetWidth){ tip.style.width=room+'px';
-      const again=pickPlacement(tip.offsetWidth,tip.offsetHeight,innerWidth,innerHeight,r,p,top0);
-      if(!again.fallback) res=again; else tip.style.width=''; }
+      const again=pickPlacement(tip.offsetWidth,tip.offsetHeight,vw,innerHeight,r,p,top0);
+      if(!again.fallback) res=again; else tip.style.width=w0; }
   }
   const {x,y,side}=res;
   tip.style.left=x+'px'; tip.style.top=y+'px'; tip.dataset.side=side;
