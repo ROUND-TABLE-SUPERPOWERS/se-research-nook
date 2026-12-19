@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>找不到頁面 | Software Engineering Research Nook</title>
+<!-- 舊網址轉址：GitHub Pages 找不到檔案時回傳本頁，下方腳本查 MAP 後導向新位置。key 為 /se-research-nook/ 之後未編碼的路徑。 -->
+<script>
+(function () {
+  var MAP = {};
+  var base = '/se-research-nook/';
+  var p = decodeURIComponent(location.pathname);
+  var i = p.indexOf(base);
+  var rel = i >= 0 ? p.slice(i + base.length) : p.replace(/^\//, '');
+  if (MAP[rel]) location.replace(base + MAP[rel] + location.search + location.hash);
+})();
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0d1117);--fg:light-dark(#1f2328,#e6edf3);--muted:light-dark(#59636e,#9198a1);--line:light-dark(#d1d9e0,#3d444d);--surface:light-dark(#fff,#161b22);--link:light-dark(#0969da,#4493f8)}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.box{max-width:520px;margin:24px;padding:28px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+h1{margin:0 0 6px;font-size:22px}p{margin:6px 0;color:var(--muted)}a{color:var(--link)}code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="box">
+<h1>找不到這個頁面</h1>
+<p>網址 <code id="u"></code> 不存在，可能已經搬家或改名。</p>
+<p><a href="/se-research-nook/README.html">回到軟體工程研究小棧首頁</a></p>
+</main>
+<script>document.getElementById('u').textContent = decodeURIComponent(location.pathname);</script>
+</body>
+</html>

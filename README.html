@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Software Engineering Research Nook｜軟體工程研究小棧</title>
+<meta name="description" content="軟體工程研究小棧：把研究做成可以點、可以算、可以看懂的網頁。">
+<!--
+  Software Engineering Research Nook
+  設計規範：round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)（版面沿用 Lance1102/the-lab 的 README.html）
+-->
+<meta name="generator" content="round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)">
+<meta name="design-system" content="round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e7c86'/%3E%3Cpath d='M7 13 16 7l9 6v12H7z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M13 25v-6h6v6' fill='none' stroke='%23f5a524' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f6f8;--bg2:#e9eef3;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--line-soft:#e3e8ee;
+  --surface:#ffffff;--glass-a:62%;--hi:rgba(255,255,255,.75);--rim:rgba(255,255,255,.7);
+  --shadow:0 1px 2px rgba(31,35,40,.06),0 8px 24px -10px rgba(31,35,40,.18);
+  --shadow-up:0 2px 4px rgba(31,35,40,.08),0 18px 36px -14px rgba(31,35,40,.28);
+  --accent:#fd8c73;--link:#0969da;--focus:#0969da;
+  --thumb:#9aa5b1;--track:transparent;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;
+}
+@media screen and (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1117;--bg2:#121a24;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--line-soft:#2a3038;
+    --surface:#161b22;--glass-a:58%;--hi:rgba(255,255,255,.10);--rim:rgba(255,255,255,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -10px rgba(0,0,0,.6);
+    --shadow-up:0 2px 4px rgba(0,0,0,.4),0 18px 36px -12px rgba(0,0,0,.75);
+    --link:#4493f8;--focus:#4493f8;--thumb:#5b6570;
+  }
+  :root .g-compliance{--g:#4fc3d4}:root .g-safety-testing{--g:#fb8c5a}:root .g-drones{--g:#7aa7ef}:root .g-ai-and-learning{--g:#9ccc54}:root .g-tools{--g:#f0b04a}
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px;scrollbar-color:var(--thumb) var(--track);scrollbar-width:thin}
+@supports not (scrollbar-color:auto){
+  html{scrollbar-width:auto}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:10px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:var(--track)}
+}
+body{
+  margin:0;font-family:var(--font);color:var(--fg);line-height:1.6;font-size:16px;
+  background:
+    radial-gradient(900px 520px at 8% -6%,color-mix(in oklab,#0b7285 14%,transparent),transparent 70%),
+    radial-gradient(760px 520px at 100% 18%,color-mix(in oklab,#fd8c73 12%,transparent),transparent 70%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-color:var(--bg);background-attachment:fixed;
+  overflow-x:clip;
+}
+.g-compliance{--g:#0b7285}.g-safety-testing{--g:#c2410c}.g-drones{--g:#2459a8}.g-ai-and-learning{--g:#4d7c0f}.g-tools{--g:#a15c07}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.nw,time{white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--surface);color:var(--fg);padding:8px 14px;border-radius:6px;z-index:50;border:1px solid var(--line);transition:top .2s}
+.skip:focus{top:10px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+
+/* ---------- GitHub-style README header bar ---------- */
+.repo-bar{position:sticky;top:0;z-index:20;padding-top:16px;margin-bottom:0}
+.repo-bar .box{
+  display:flex;align-items:stretch;justify-content:space-between;gap:8px;
+  border:1px solid var(--line);border-radius:6px;padding:0 8px 0 4px;min-height:48px;
+  background:color-mix(in oklab,var(--surface) 82%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:0 1px 0 var(--hi) inset,0 4px 14px -8px rgba(31,35,40,.25);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .repo-bar .box{background:var(--surface)}
+}
+.tabs{display:flex;align-items:stretch;gap:4px;margin:0;padding:0;list-style:none;min-width:0}
+.tabs li{display:flex}
+.tabs a{
+  position:relative;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--fg);
+  text-decoration:none;font-size:14px;border-radius:6px;white-space:nowrap;
+}
+.tabs a .oi{color:var(--muted)}
+.tabs a::before{content:"";position:absolute;inset:8px 0;border-radius:6px;background:transparent;transition:background .15s;z-index:-1}
+.tabs a:hover::before{background:color-mix(in oklab,var(--fg) 7%,transparent)}
+.tabs a[aria-current="page"]{font-weight:600}
+.tabs a[aria-current="page"]::after{
+  content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);
+  animation:tabline .6s cubic-bezier(.2,.8,.2,1) both;transform-origin:left;
+}
+@keyframes tabline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tools{display:flex;align-items:center;gap:2px;position:relative}
+.icon-btn{
+  display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;border:0;background:transparent;
+  color:var(--muted);cursor:pointer;transition:background .15s,color .15s;
+}
+.icon-btn:hover,.icon-btn[aria-expanded="true"]{background:color-mix(in oklab,var(--fg) 8%,transparent);color:var(--fg)}
+.toc{
+  position:absolute;right:0;top:calc(100% + 6px);width:min(300px,calc(100vw - 32px));
+  border:1px solid var(--line);border-radius:12px;padding:8px;
+  background:color-mix(in oklab,var(--surface) 88%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:var(--shadow-up);
+  transform-origin:top right;animation:pop .22s cubic-bezier(.2,.8,.2,1);
+}
+.toc[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+.toc p{margin:4px 8px 6px;font-size:12px;color:var(--muted);font-weight:600}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px}
+.toc a:hover{background:color-mix(in oklab,var(--fg) 7%,transparent)}
+.toc a[aria-current="true"]{background:color-mix(in oklab,var(--g) 14%,transparent);font-weight:600}
+.toc .t{flex:1;min-width:0}
+.toc .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- title & intro ---------- */
+.readme{padding:28px 0 8px}
+.readme h1{
+  margin:0 0 16px;padding-bottom:.3em;font-size:2.25rem;line-height:1.25;font-weight:600;letter-spacing:-.01em;
+  border-bottom:1px solid var(--line);
+}
+.intro-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.intro p{margin:0 0 16px;color:var(--muted);font-size:1.05rem;max-width:44em}
+.intro p strong{color:var(--fg);font-weight:600}
+.gchips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.gchip{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;text-decoration:none;
+  color:var(--fg);font-size:14px;border:1px solid color-mix(in oklab,var(--g) 30%,var(--line));
+  background:color-mix(in oklab,var(--g) 7%,color-mix(in oklab,var(--surface) 70%,transparent));
+  transition:transform .2s,background .2s,box-shadow .2s;
+}
+.gchip:hover{transform:translateY(-2px);background:color-mix(in oklab,var(--g) 15%,var(--surface));box-shadow:var(--shadow)}
+.gchip .n{min-width:24px;text-align:center;padding:0 7px;border-radius:999px;font-size:12px;font-weight:600;background:var(--g);color:#fff}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g);flex:none}
+.stat{
+  position:relative;border:1px solid var(--rim);border-radius:16px;padding:18px 20px;overflow:hidden;
+  background:color-mix(in oklab,var(--surface) var(--glass-a),transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:inset 0 1px 0 var(--hi),var(--shadow);
+}
+.stat h2{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.stat .big{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.stat .big div{display:flex;align-items:baseline;gap:4px;color:var(--muted);font-size:13px}
+.stat .big b{font-size:1.9rem;line-height:1;color:var(--fg);font-variant-numeric:tabular-nums;font-weight:650}
+.bar{display:flex;gap:3px;height:12px;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.bar .seg{background:var(--g);flex-basis:0;animation:grow 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 14px;font-size:13px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:7px}
+.legend b{margin-left:auto;color:var(--fg);font-variant-numeric:tabular-nums}
+
+/* ---------- group sections ---------- */
+main{padding-bottom:24px}
+.grp{padding-top:40px}
+.grp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line-soft);padding-bottom:8px}
+.grp h2{margin:0;font-size:1.5rem;line-height:1.3;font-weight:650;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grp h2 .dot{width:12px;height:12px;box-shadow:0 0 0 4px color-mix(in oklab,var(--g) 18%,transparent)}
+.grp h2 .en{font-size:.95rem;font-weight:500;color:var(--muted);letter-spacing:.02em}
+.grp .count{font-size:13px;color:var(--g);font-weight:600}
+.blurb{margin:10px 0 18px;color:var(--muted);max-width:60em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+
+/* ---------- crystal card ---------- */
+.card{
+  position:relative;isolation:isolate;border-radius:18px;padding:84px 10px 10px;min-height:250px;
+  display:flex;color:var(--fg);
+  background:
+    radial-gradient(120% 90% at 100% 0%,color-mix(in oklab,var(--g) 26%,transparent),transparent 62%),
+    radial-gradient(90% 70% at 0% 100%,color-mix(in oklab,var(--g) 10%,transparent),transparent 70%),
+    color-mix(in oklab,var(--surface) 55%,transparent);
+  border:1px solid color-mix(in oklab,var(--g) 22%,var(--line-soft));
+  box-shadow:var(--shadow);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+  animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 55ms);
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card .art{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:var(--g);border-radius:inherit;overflow:hidden}
+.art .b1{fill:currentColor;opacity:.16}
+.art .b2{fill:currentColor;opacity:.10}
+.art .b3{fill:none;stroke:currentColor;stroke-width:2;opacity:.35}
+.art .blobs{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-box:view-box;transform-origin:center}
+.art .ico{
+  fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .6s cubic-bezier(.2,.8,.2,1);transform-box:fill-box;transform-origin:center;
+}
+.art .ico .f{fill:currentColor;fill-opacity:.2}
+.art .ico .f2{fill:currentColor;fill-opacity:.12;stroke:none}
+.art .ico .s2{stroke-opacity:1}
+.art .ico>*:not(.f):not(.s2){stroke-opacity:.85}
+.art .blink{animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.glass{
+  position:relative;isolation:isolate;flex:1;display:flex;flex-direction:column;gap:8px;border-radius:12px;padding:14px 16px 14px;
+  background:color-mix(in oklab,var(--surface) var(--glass-a),transparent);
+  -webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  border:1px solid var(--rim);
+  box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px color-mix(in oklab,var(--g) 6%,transparent),0 6px 18px -12px rgba(31,35,40,.35);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass,.stat{background:color-mix(in oklab,var(--surface) 93%,transparent)}
+}
+.glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(160deg,var(--hi),transparent 38%);opacity:.7;
+}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--g);color:#fff;white-space:nowrap}
+.chip{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid color-mix(in oklab,var(--g) 35%,var(--line));color:var(--muted);font-family:var(--mono);font-variant-numeric:tabular-nums;background:color-mix(in oklab,var(--surface) 60%,transparent)}
+.card h3{margin:2px 0 0;font-size:1.06rem;line-height:1.4;font-weight:650}
+.ttl{color:var(--fg);text-decoration:none;background-image:linear-gradient(var(--g),var(--g));background-size:0 2px;background-position:0 100%;background-repeat:no-repeat;transition:background-size .35s}
+.ttl::after{content:"";position:absolute;inset:-85px -11px -11px;border-radius:18px;z-index:1}
+.ttl:focus-visible{outline:none}
+.card:has(.ttl:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.desc{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.extra{list-style:none;margin:auto 0 0;padding:8px 0 0;border-top:1px dashed color-mix(in oklab,var(--g) 30%,var(--line));display:flex;flex-direction:column;gap:4px;position:relative;z-index:2}
+.extra li{font-size:13px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.extra a{display:inline-flex;align-items:center;gap:6px;color:var(--g);font-weight:600;text-decoration:none;border-radius:4px}
+.extra a:hover span{text-decoration:underline}
+.extra .oi{flex:none}
+.extra .note{color:var(--muted);font-size:12px}
+.card:hover,.card:focus-within{transform:translateY(-5px);box-shadow:var(--shadow-up);border-color:color-mix(in oklab,var(--g) 45%,var(--line))}
+.card:hover .ico,.card:focus-within .ico{transform:translate(-7px,5px) rotate(-5deg) scale(1.05)}
+.card:hover .blobs,.card:focus-within .blobs{transform:translate(-10px,6px) scale(1.04)}
+.card:hover .ttl,.card:focus-within .ttl{background-size:100% 2px}
+
+/* ---------- refs ---------- */
+.refs{margin-top:16px}
+.refs-h{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.refs ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ref{
+  display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:8px;text-decoration:none;color:var(--fg);font-size:13px;
+  border:1px solid var(--line);background:color-mix(in oklab,var(--surface) 70%,transparent);transition:border-color .2s,transform .2s;
+}
+.ref .oi{color:var(--g)}
+.ref:hover{border-color:var(--g);transform:translateY(-1px)}
+.rtype{font-size:11px;font-family:var(--mono);padding:0 6px;border-radius:4px;background:color-mix(in oklab,var(--g) 14%,transparent);color:var(--g);font-weight:600}
+
+/* ---------- footer ---------- */
+.foot{margin-top:48px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;align-items:center}
+.foot p{margin:0}
+.foot a{color:var(--fg);display:inline-flex;align-items:center;gap:6px}
+
+@media (min-width:960px){
+  .grid>.card:only-child{grid-column:span 2}
+}
+@media (max-width:820px){
+  .intro-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .repo-bar{padding-top:10px}
+  .tabs a{padding:0 8px;gap:6px}
+  .readme h1{font-size:1.9rem}
+  .grp h2{font-size:1.3rem}
+}
+
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff}
+  .repo-bar{position:static}
+  .repo-bar .tools,.skip{display:none}
+  .card,.bar .seg,.tabs a::after{animation:none!important}
+  .card{break-inside:avoid;box-shadow:none;min-height:0;background:#fff;border-color:#c9d1d9}
+  .glass,.stat,.repo-bar .box{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;box-shadow:none}
+  .ttl::after{display:none}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .intro-grid{grid-template-columns:1.3fr 1fr}
+  .grp{break-before:auto;padding-top:22px}
+  .grp-head{break-after:avoid}
+  a{color:inherit}
+}
+
+.g-local-ai{--g:#0e7c86}
+@media screen and (prefers-color-scheme:dark){:root .g-local-ai{--g:#3cc4cf}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<div class="wrap">
+<header class="repo-bar" id="top">
+  <nav class="box" aria-label="README 工具列">
+    <ul class="tabs">
+      <li><a href="README.html" aria-current="page" target="_blank" rel="noopener"><svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/></svg><span>README</span></a></li>
+      <li><a href="LICENSE" target="_blank" rel="noopener"><svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.75.75V2h.985c.304 0 .603.08.867.231l1.29.736c.038.022.08.033.124.033h2.234a.75.75 0 0 1 0 1.5h-.427l2.111 4.692a.75.75 0 0 1-.154.838l-.53-.53.529.531-.001.002-.002.002-.006.006-.006.005-.01.01-.045.04c-.21.176-.441.327-.686.45C14.556 10.78 13.88 11 13 11a4.498 4.498 0 0 1-2.023-.454 3.544 3.544 0 0 1-.686-.45l-.045-.04-.016-.015-.006-.006-.004-.004v-.001a.75.75 0 0 1-.154-.838L12.178 4.5h-.162c-.305 0-.604-.079-.868-.231l-1.29-.736a.245.245 0 0 0-.124-.033H8.75V13h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V3.5h-.984a.245.245 0 0 0-.124.033l-1.289.737c-.265.15-.564.23-.869.23h-.162l2.112 4.692a.75.75 0 0 1-.154.838l-.53-.53.529.531-.001.002-.002.002-.006.006-.016.015-.045.04c-.21.176-.441.327-.686.45C4.556 10.78 3.88 11 3 11a4.498 4.498 0 0 1-2.023-.454 3.544 3.544 0 0 1-.686-.45l-.045-.04-.016-.015-.006-.006-.004-.004v-.001a.75.75 0 0 1-.154-.838L2.178 4.5H1.75a.75.75 0 0 1 0-1.5h2.234a.249.249 0 0 0 .125-.033l1.288-.737c.265-.15.564-.23.869-.23h.984V.75a.75.75 0 0 1 1.5 0Zm2.945 8.477c.285.135.718.273 1.305.273s1.02-.138 1.305-.273L13 6.327Zm-10 0c.285.135.718.273 1.305.273s1.02-.138 1.305-.273L3 6.327Z"/></svg><span class="lic-label">MIT license</span></a></li>
+    </ul>
+    <div class="tools">
+      <a class="icon-btn" href="https://github.com/ROUND-TABLE-SUPERPOWERS/se-research-nook/edit/main/README.md" aria-label="在 GitHub 編輯 README" title="在 GitHub 編輯 README" target="_blank" rel="noopener"><svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z"/></svg></a>
+      <button class="icon-btn" id="toc-btn" type="button" aria-label="目錄" title="目錄" aria-expanded="false" aria-controls="toc"><svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5.75 2.5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5Zm0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5Zm0 5h8.5a.75.75 0 0 1 0 1.5h-8.5a.75.75 0 0 1 0-1.5ZM2 14a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm1-6a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM2 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg></button>
+      <div class="toc" id="toc" hidden>
+        <p>目錄</p>
+        <ul><li><a href="#local-ai" class="g-local-ai"><span class="dot" aria-hidden="true"></span><span class="t">本地 AI 與硬體</span><span class="n nw">2</span></a></li></ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<section class="readme" aria-labelledby="title">
+  <h1 id="title">Software Engineering Research Nook</h1>
+  <div class="intro-grid">
+    <div class="intro">
+      <p><strong>軟體工程研究小棧。</strong>把一次研究做成一頁可以點、可以算、可以看懂的網頁：問題、資料、公式與結論都在同一頁，離線也能開。</p>
+      <nav aria-label="分類">
+        <ul class="gchips"><li><a class="gchip g-local-ai" href="#local-ai"><span class="dot" aria-hidden="true"></span>本地 AI 與硬體<span class="n nw">2</span></a></li></ul>
+      </nav>
+    </div>
+    <aside class="stat" aria-labelledby="stat-h">
+      <h2 id="stat-h">收錄概況</h2>
+      <div class="big">
+        <div><b>2</b>個頁面</div>
+        <div><b>79</b>個模型</div>
+        <div><b>74</b>款硬體</div>
+      </div>
+      <div class="bar" role="img" aria-label="各分類頁面數"><span class="seg g-local-ai" style="flex-grow:2" title="本地 AI 與硬體：2 頁"></span></div>
+      <ul class="legend"><li class="g-local-ai"><span class="dot" aria-hidden="true"></span>Local AI<b class="nw">2</b></li></ul>
+    </aside>
+  </div>
+</section>
+
+<section class="grp g-local-ai" id="local-ai" aria-labelledby="h-local-ai"><header class="grp-head"><h2 id="h-local-ai"><span class="dot" aria-hidden="true"></span>本地 AI 與硬體<span class="en">Local AI</span></h2><span class="count nw">2 個頁面</span></header><p class="blurb">在自己的電腦跑開源模型：哪張卡跑得動什麼、多快、授權能不能商用。</p><div class="grid"><article class="card" style="--i:0"><svg class="art" viewBox="0 0 320 220" preserveAspectRatio="xMaxYMin slice" aria-hidden="true" focusable="false"><g class="blobs"><circle cx="268" cy="34" r="74" class="b1"/><circle cx="196" cy="118" r="46" class="b2"/></g><g transform="translate(206 6) scale(1.08)"><g class="ico"><rect x="6" y="22" width="88" height="50" rx="6" class="f"/><rect x="6" y="22" width="88" height="50" rx="6"/><circle cx="34" cy="47" r="14"/><circle cx="34" cy="47" r="5"/><path d="M60 36h24M60 47h24M60 58h16M18 72v10M82 72v10"/></g></g></svg><div class="glass"><div class="meta"><span class="tag">互動儀表板</span><span class="chip nw">v1.0.0</span><time class="chip" datetime="2026-12-19">2026-12-19</time></div><h3><a class="ttl" href="local-ai/model-gpu-selector.html" target="_blank" rel="noopener">本地模型顯卡選擇器</a></h3><p class="desc">選硬體、拉滑桿，看 79 個主流開源模型哪些跑得動、跑多順、能不能商用；涵蓋 74 款顯卡、Mac 與 APU。</p></div></article><article class="card" style="--i:1"><svg class="art" viewBox="0 0 320 220" preserveAspectRatio="xMaxYMin slice" aria-hidden="true" focusable="false"><g class="blobs"><circle cx="268" cy="34" r="74" class="b1"/><circle cx="196" cy="118" r="46" class="b2"/></g><g transform="translate(206 6) scale(1.08)"><g class="ico"><path d="M30 8h34l16 16v66H30z" class="f"/><path d="M30 8h34l16 16v66H30z"/><path d="M64 8v16h16"/><path d="M40 40h8v30h-8zM52 50h8v20h-8zM64 30h8v40h-8z"/><path d="M38 76h36"/></g></g></svg><div class="glass"><div class="meta"><span class="tag">研究報告</span><time class="chip" datetime="2026-12-19">2026-12-19</time></div><h3><a class="ttl" href="local-ai/model-gpu-research.html" target="_blank" rel="noopener">本地跑模型：硬體、速度與授權研究</a></h3><p class="desc">選擇器背後的資料與公式：記憶體決定跑不跑得起來、頻寬決定多快，加上量化、KV 快取、卸載、多卡與授權分類。</p></div></article></div></section>
+</main>
+
+<footer class="foot">
+  <p>內容以 <a href="LICENSE" target="_blank" rel="noopener">MIT 授權</a> 釋出，歡迎引用與改作，請保留授權聲明。各模型的授權以其模型頁原文為準。</p>
+  <p><a href="https://github.com/ROUND-TABLE-SUPERPOWERS/se-research-nook" target="_blank" rel="noopener"><svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.37A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub：ROUND-TABLE-SUPERPOWERS/se-research-nook</span></a></p>
+</footer>
+</div>
+<script>
+(()=>{
+  const btn=document.getElementById('toc-btn'),panel=document.getElementById('toc');
+  const setOpen=o=>{panel.hidden=!o;btn.setAttribute('aria-expanded',String(o));};
+  btn.addEventListener('click',e=>{e.stopPropagation();setOpen(panel.hidden);if(!panel.hidden){const a=panel.querySelector('[aria-current="true"]')||panel.querySelector('a');a&&a.focus({preventScroll:true});}});
+  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target))setOpen(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){setOpen(false);btn.focus();}});
+  panel.addEventListener('click',e=>{if(e.target.closest('a'))setOpen(false);});
+  // scrollspy for the TOC
+  const links=[...panel.querySelectorAll('a')];
+  const secs=links.map(a=>document.getElementById(a.hash.slice(1)));
+  const spy=()=>{
+    const y=window.scrollY+window.innerHeight*0.3;let cur=null;
+    for(const s of secs){if(s.offsetTop<=y)cur=s;}
+    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)cur=secs[secs.length-1];
+    links.forEach(a=>a.setAttribute('aria-current',String(!!cur&&a.hash==='#'+cur.id)));
+  };
+  let t=0;window.addEventListener('scroll',()=>{cancelAnimationFrame(t);t=requestAnimationFrame(spy);},{passive:true});
+  window.addEventListener('scrollend',()=>requestAnimationFrame(()=>requestAnimationFrame(spy)));
+  spy();
+})();
+</script>
+</body>
+</html>

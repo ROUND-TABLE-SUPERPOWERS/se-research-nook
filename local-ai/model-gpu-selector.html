@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark"}catch(e){}</script>
+<title>本地模型顯卡選擇器</title>
+<meta name="description" content="選硬體、拉滑桿，看哪些開源模型（含 Hugging Face）你的電腦跑得動、跑多順，以及能不能商用。">
+<!-- 設計規範：round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0) + dataviz (built-in) -->
+<meta name="design-system" content="round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0) + dataviz (built-in)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='7' width='26' height='18' rx='4' fill='%230e7c86'/%3E%3Cpath d='M8 12h6v8H8zM17 12h7M17 16h7M17 20h4' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light dark;
+  &:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
+  &:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
+  --bg:light-dark(#f3f5f7,#0b0f14);
+  --bg2:light-dark(#e8edf2,#10161d);
+  --surface:light-dark(#ffffff,#151b23);
+  --surface2:light-dark(#f6f8fa,#1b222c);
+  --fg:light-dark(#1b1f24,#e7edf3);
+  --muted:light-dark(#5b6571,#97a1ad);
+  --line:light-dark(#d5dce3,#2c3440);
+  --line-soft:light-dark(#e6ebf0,#222a34);
+  --accent:light-dark(#0e7c86,#3cc4cf);
+  --accent2:light-dark(#b45309,#f5a524);
+  --link:light-dark(#0969da,#58a6ff);
+  --grid:light-dark(#e7e7e7,#303030);
+  --axis:light-dark(#c2c2c2,#474747);
+  --good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
+  --good-ink:light-dark(#006c10,#53c556);
+  --warn-ink:light-dark(#8a5a00,#fbb315);
+  --serious-ink:light-dark(#a8441a,#f18a59);
+  --crit-ink:light-dark(#b42324,#ff7a7b);
+  --shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px -12px rgb(0 0 0/.22);
+  --r:12px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scrollbar-width:thin}
+body{margin:0;font:15px/1.55 var(--font);color:var(--fg);
+  background:radial-gradient(900px 500px at 0% -10%,color-mix(in oklab,var(--accent) 14%,transparent),transparent 70%),
+  radial-gradient(800px 500px at 100% 0%,color-mix(in oklab,var(--accent2) 10%,transparent),transparent 70%),
+  linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed;overflow-x:clip}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.nw{white-space:nowrap}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.ico.lg{width:20px;height:20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button{font:inherit;color:inherit}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 20px;
+  background:color-mix(in oklab,var(--surface) 80%,transparent);backdrop-filter:blur(14px) saturate(1.4);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:#fff}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface2);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ibtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;color:var(--muted);transition:background .15s,color .15s,transform .15s}
+.ibtn:hover{color:var(--fg);background:var(--surface2);transform:translateY(-1px)}
+.theme-dark,.theme-light{display:none}
+:root:has(meta[name="color-scheme"][content="light dark"]) .theme-dark{display:inline}
+@media (prefers-color-scheme:dark){
+  :root:has(meta[name="color-scheme"][content="light dark"]) .theme-dark{display:none}
+  :root:has(meta[name="color-scheme"][content="light dark"]) .theme-light{display:inline}
+}
+:root:has(meta[name="color-scheme"][content="light"]) .theme-dark{display:inline}
+:root:has(meta[name="color-scheme"][content="dark"]) .theme-light{display:inline}
+
+/* layout */
+.app{display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);gap:18px;padding:18px 20px 40px;max-width:1680px;margin:0 auto}
+.panel{position:sticky;top:66px;align-self:start;max-height:calc(100dvh - 80px);overflow:auto;scrollbar-width:thin;
+  background:color-mix(in oklab,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+.panel h2{font-size:13px;margin:14px 0 8px;color:var(--muted);display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.panel h2:first-child{margin-top:0}
+select{width:100%;font:inherit;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qb{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;
+  padding:3px 10px;font-size:12.5px;cursor:pointer;transition:border-color .15s,background .15s}
+.qb:hover{border-color:var(--accent)}
+.qb[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 16%,var(--surface));border-color:var(--accent);color:var(--fg)}
+.sl{margin:10px 0 2px}
+.sl .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.sl output{font:600 13px var(--mono);color:var(--fg)}
+input[type="range"]{
+  --tk:.4rem;--th:1.05rem;--fill:var(--accent);--track:light-dark(#cfd7df,#38414d);
+  --min:0;--max:100;--val:50;
+  --pct:calc((var(--val) - var(--min)) / (var(--max) - var(--min)) * 100%);
+  appearance:none;inline-size:100%;block-size:2rem;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+input[type="range"]::-webkit-slider-runnable-track{block-size:var(--tk);border-radius:999px;
+  background:linear-gradient(to right,var(--fill) var(--pct),var(--track) var(--pct))}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;inline-size:var(--th);block-size:var(--th);
+  margin-block-start:calc((var(--tk) - var(--th)) / 2);border-radius:50%;background:var(--surface);border:3px solid var(--fill);box-shadow:0 1px 3px rgb(0 0 0/.3)}
+input[type="range"]::-moz-range-track{block-size:var(--tk);border-radius:999px;background:var(--track)}
+input[type="range"]::-moz-range-progress{block-size:var(--tk);border-radius:999px;background:var(--fill)}
+input[type="range"]::-moz-range-thumb{inline-size:var(--th);block-size:var(--th);border-radius:50%;background:var(--surface);border:3px solid var(--fill)}
+input[type="range"]:focus-visible{outline:2px solid var(--fill);outline-offset:3px}
+input[type="range"]:disabled{opacity:.4;cursor:not-allowed}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button,.fchip{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 9px;font-size:12.5px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;transition:background .15s,border-color .15s}
+.seg button[aria-pressed="true"],.fchip[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 18%,var(--surface));border-color:var(--accent);font-weight:600}
+.fchips{display:flex;flex-wrap:wrap;gap:5px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:8px 0}
+.tog input{accent-color:var(--accent);inline-size:1.1rem;block-size:1.1rem}
+.term{text-decoration:underline dotted color-mix(in oklab,var(--muted) 70%,transparent);text-underline-offset:3px;cursor:help}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+/* summary */
+.hwbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.hwbar .chip{font-size:13px;padding:4px 11px;color:var(--fg)}
+.hwbar .chip b{font-family:var(--mono)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--surface);box-shadow:var(--shadow);
+  cursor:pointer;text-align:left;display:grid;gap:2px;transition:transform .15s,border-color .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile[aria-pressed="true"]{border-color:var(--tc);box-shadow:0 0 0 2px color-mix(in oklab,var(--tc) 40%,transparent)}
+.tile .n{font:700 30px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tile .l{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.tile .l .dot{width:10px;height:10px;border-radius:50%;background:var(--tc)}
+.t-ok{--tc:var(--good)}.t-use{--tc:var(--warn)}.t-slow{--tc:var(--serious)}.t-no{--tc:var(--crit)}
+.box{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
+.boxh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.boxh h2{font-size:15px;margin:0;display:flex;align-items:center;gap:6px}
+.boxh .sp{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend i.ring{background:transparent!important;border:2px solid var(--muted)}
+#map{width:100%;height:auto;display:block;overflow:visible}
+#map text{font-family:var(--font)}
+#map .lane{fill:var(--muted);font-size:12px}
+#map .tick{fill:var(--muted);font-size:11px}
+#map .gl{stroke:var(--grid);stroke-width:1}
+#map .ax{stroke:var(--axis)}
+#map .dot{stroke:var(--surface);stroke-width:2;cursor:pointer;transition:r .15s}
+#map .dot.off{fill:var(--surface)!important;stroke-width:2.5}
+#map .dot:hover,#map .dot:focus{r:9}
+#map .lim{stroke-width:2}
+#map .lim-lbl{font-size:11.5px;font-weight:600}
+.dimmed{opacity:.18}
+
+/* cards */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.toolbar .sp{flex:1}
+.search{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--surface);min-width:180px}
+.search input{border:0;outline:0;background:transparent;font:inherit;color:var(--fg);width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.card{position:relative;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:11px 12px 10px;
+  box-shadow:var(--shadow);display:grid;gap:7px;border-top:3px solid var(--tc);animation:cin .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 4px color-mix(in oklab,var(--tc) 55%,transparent)}}
+.ch{display:flex;align-items:flex-start;gap:8px}
+.cat{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;background:color-mix(in oklab,var(--accent) 13%,var(--surface2));color:var(--accent)}
+.ch .nm{min-width:0;flex:1}
+.ch .nm a{font-weight:700;color:var(--fg);text-decoration:none;font-size:14.5px;line-height:1.3;display:inline}
+.ch .nm a:hover{color:var(--link);text-decoration:underline}
+.ch .org{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;
+  background:color-mix(in oklab,var(--tc) 16%,var(--surface));color:var(--tink);border:1px solid color-mix(in oklab,var(--tc) 50%,transparent)}
+.t-ok{--tink:var(--good-ink)}.t-use{--tink:var(--warn-ink)}.t-slow{--tink:var(--serious-ink)}.t-no{--tink:var(--crit-ink)}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;padding:1px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--line-soft);color:var(--muted);white-space:nowrap}
+.tag b{color:var(--fg);font-family:var(--mono);font-weight:600}
+.lic{--lc:var(--muted)}
+.lic.l-yes{--lc:var(--good-ink)}.lic.l-conditional{--lc:var(--warn-ink)}.lic.l-no{--lc:var(--crit-ink)}.lic.l-region-restricted{--lc:var(--serious-ink)}
+.lic{color:var(--lc);border-color:color-mix(in oklab,var(--lc) 40%,transparent)}
+.meter{display:grid;gap:3px}
+.meter .bar{position:relative;height:9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line-soft);overflow:hidden;display:flex}
+.meter .bar span{display:block;height:100%}
+.meter .bar .g{background:var(--accent)}
+.meter .bar .r{background:repeating-linear-gradient(135deg,var(--accent2) 0 4px,color-mix(in oklab,var(--accent2) 45%,transparent) 4px 8px)}
+.meter .bar .x{background:repeating-linear-gradient(135deg,var(--crit) 0 4px,color-mix(in oklab,var(--crit) 35%,transparent) 4px 8px)}
+.meter .ml{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);gap:6px}
+.meter .ml b{font-family:var(--mono);color:var(--fg)}
+.spd{display:flex;align-items:baseline;gap:6px}
+.spd .v{font:700 20px/1 var(--mono);font-variant-numeric:tabular-nums}
+.spd .u{font-size:12px;color:var(--muted)}
+.cf{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);position:sticky;top:56px;background:var(--surface)}
+td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.twrap{overflow:auto;max-height:none}
+#tbl td:nth-child(n+2):nth-child(-n+6),#tbl th{white-space:nowrap}
+#tbl td:last-child{min-width:12em}
+
+/* anchors land below the sticky top bar */
+.box,.card{scroll-margin-top:72px}
+/* mechanism diagram */
+.how{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:center}
+.how>svg{width:100%;height:auto}
+.how ol{margin:0;padding-left:20px;font-size:13.5px;display:grid;gap:6px}
+.how code{font-family:var(--mono);font-size:12.5px;background:var(--surface2);padding:1px 5px;border-radius:4px}
+.flow{stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.pulse{animation:pulse 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.75}}
+
+/* tooltip */
+#tip{margin:0;inset:auto;position:fixed;max-width:min(320px,calc(100vw - 20px));padding:9px 11px;border-radius:10px;border:1px solid var(--line);
+  background:color-mix(in oklab,var(--surface) 92%,transparent);backdrop-filter:blur(14px);color:var(--fg);font-size:13px;line-height:1.5;
+  box-shadow:0 12px 30px -10px rgb(0 0 0/.35);opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s,display .14s allow-discrete,overlay .14s allow-discrete}
+#tip:popover-open{opacity:1;transform:none}
+@starting-style{#tip:popover-open{opacity:0;transform:translateY(4px)}}
+#tip b{display:block;margin-bottom:2px}
+#tip .k{color:var(--muted);font-size:12px}
+#tip .more{display:inline-block;margin-top:4px;font-size:12px}
+
+/* glossary dialog */
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:var(--surface);color:var(--fg);width:min(760px,calc(100vw - 24px));max-height:min(86dvh,900px);box-shadow:0 30px 60px -20px rgb(0 0 0/.5)}
+dialog::backdrop{background:rgb(0 0 0/.35);backdrop-filter:blur(3px)}
+dialog[open]{animation:dlg .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes dlg{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dh h2{margin:0;font-size:16px;flex:1}
+.gl-list{padding:8px 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.gl-item{border:1px solid var(--line-soft);border-radius:10px;padding:8px 10px;background:var(--surface2)}
+.gl-item b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.gl-item p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.gl-item .g{font-size:11px;color:var(--accent)}
+.gl-item:target,.gl-item.hl{outline:2px solid var(--accent)}
+.foot{max-width:1680px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12.5px}
+.foot p{margin:4px 0}
+
+/* collapsible fine-tuning block: always open on desktop, closed by default on small screens */
+.adv>summary{display:none}
+@media (max-width:980px){
+  .adv>summary{display:flex;align-items:center;gap:8px;cursor:pointer;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-weight:600;font-size:14px;list-style:none}
+  .adv>summary::-webkit-details-marker{display:none}
+  .adv>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+  .adv[open]>summary::after{transform:rotate(-135deg)}
+}
+@media (max-width:980px){
+  .app{grid-template-columns:1fr;padding:12px}
+  .panel{position:static;max-height:none}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .how{grid-template-columns:1fr}
+  .top .hide-s{display:none}
+}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff}
+  .top{position:static;backdrop-filter:none}
+  .top .ibtn,.toolbar,.quick,#tip{display:none!important}
+  .app{grid-template-columns:1fr}
+  .panel{display:none!important}
+  .how{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .card,.box,.tile{box-shadow:none;break-inside:avoid;animation:none}
+  .flow,.pulse{animation:none}
+  .twrap{display:block!important}
+  #cards{display:none!important}
+  th{position:static}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h4M15 13h4M5 17v2M19 17v2"/></symbol>
+    <symbol id="i-mem" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 10v4M11 10v4M15 10v4M6 17v2M10 17v2M14 17v2M18 17v2"/></symbol>
+    <symbol id="i-bw" viewBox="0 0 24 24"><path d="M3 12h13M12 7l5 5-5 5M20 5v14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></symbol>
+    <symbol id="i-ctx" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h6"/></symbol>
+    <symbol id="i-quant" viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20v-4"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3V4zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m3 18 6-5 4 3 3-2 5 4"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9h8M8 12h8M8 15h5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+    <symbol id="i-sh-ok" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-sh-cond" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></symbol>
+    <symbol id="i-sh-no" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/><path d="m5 5 14 14"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-snail" viewBox="0 0 24 24"><circle cx="13" cy="12" r="5"/><path d="M13 12a2 2 0 1 0 0-.01M3 19h17a2 2 0 0 0 0-4M6 19c0-3 1-6 2-7M6 8l-1-3M8 8l1-3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 7c-1-2-4-2.5-5.5-1C4 8 4.5 13 7 17c1.2 2 2.5 3 4 2.4.7-.3 1.3-.3 2 0 1.5.6 2.8-.4 4-2.4 1-1.6 1.6-3.2 1.8-4.4-2-.8-2.6-3.6-1-5.2C16.3 5.6 13.5 5.5 12 7zM12 6.5c0-2 1.2-3.3 3-3.5"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand"><span class="logo"><svg class="ico lg"><use href="#i-gpu"/></svg></span><h1>本地模型顯卡選擇器</h1></div>
+  <span class="chip hide-s nw" data-tip="資料日期：模型檔名、大小、授權與顯卡價格都會變，下載前先看模型頁。"><svg class="ico"><use href="#i-info"/></svg>資料 <span id="asof"></span></span>
+  <span class="sp"></span>
+  <button class="ibtn" id="how-btn" type="button" aria-label="怎麼算的" data-tip="怎麼算的：記憶體決定跑不跑得起來，頻寬決定多快。"><svg class="ico lg"><use href="#i-info"/></svg></button>
+  <button class="ibtn" id="gl-btn" type="button" aria-label="詞彙表" data-tip="詞彙表"><svg class="ico lg"><use href="#i-book"/></svg></button>
+  <button class="ibtn" id="theme-btn" type="button" data-tip="切換深淺色">
+    <span class="theme-dark"><svg class="ico lg"><use href="#i-moon"/></svg><span class="sr">切換到深色</span></span>
+    <span class="theme-light"><svg class="ico lg"><use href="#i-sun"/></svg><span class="sr">切換到淺色</span></span>
+  </button>
+</header>
+
+<div class="app">
+<aside class="panel" aria-label="硬體與條件">
+  <h2><svg class="ico"><use href="#i-chip"/></svg>硬體</h2>
+  <label class="sr" for="preset">硬體預設</label>
+  <select id="preset"></select>
+  <div class="quick" id="quick" aria-label="常見配置"></div>
+  <details class="adv" id="adv" open><summary><svg class="ico"><use href="#i-layers"/></svg>微調硬體、跑法與篩選</summary>
+
+  <div class="sl"><div class="row"><label for="s-n"><svg class="ico"><use href="#i-layers"/></svg> <span class="term" data-term="multigpu">GPU 數量</span></label><output id="o-n" for="s-n"></output></div>
+    <input type="range" id="s-n" min="1" max="8" step="1" value="1"></div>
+  <div class="sl"><div class="row"><label for="s-vram"><svg class="ico"><use href="#i-mem"/></svg> <span class="term" data-term="vram">每張顯存</span></label><output id="o-vram" for="s-vram"></output></div>
+    <input type="range" id="s-vram" min="0" max="40" step="1" value="12"></div>
+  <div class="sl"><div class="row"><label for="s-bw"><svg class="ico"><use href="#i-bw"/></svg> <span class="term" data-term="bandwidth">記憶體頻寬</span></label><output id="o-bw" for="s-bw"></output></div>
+    <input type="range" id="s-bw" min="0" max="100" step="1" value="50"></div>
+  <div class="sl"><div class="row"><label for="s-ram"><svg class="ico"><use href="#i-swap"/></svg> <span class="term" data-term="ram">系統記憶體</span></label><output id="o-ram" for="s-ram"></output></div>
+    <input type="range" id="s-ram" min="0" max="9" step="1" value="3"></div>
+  <div class="tog"><label for="t-uni"><span class="term" data-term="unified">統一記憶體</span></label><input type="checkbox" id="t-uni"></div>
+  <div class="tog"><label for="t-off"><span class="term" data-term="offload">允許卸載到記憶體</span></label><input type="checkbox" id="t-off" checked></div>
+  <div class="seg" id="backend" aria-label="運算後端" data-tip="運算後端：影響頻寬使用效率。"></div>
+
+  <h2><svg class="ico"><use href="#i-quant"/></svg>跑法</h2>
+  <div class="seg" id="quant" aria-label="量化"></div>
+  <div class="sl"><div class="row"><label for="s-ctx"><svg class="ico"><use href="#i-ctx"/></svg> <span class="term" data-term="context">上下文</span></label><output id="o-ctx" for="s-ctx"></output></div>
+    <input type="range" id="s-ctx" min="0" max="6" step="1" value="2"></div>
+
+  <h2><svg class="ico"><use href="#i-search"/></svg>篩選</h2>
+  <div class="fchips" id="f-cat" aria-label="用途"></div>
+  <div class="fchips" id="f-lic" aria-label="授權" style="margin-top:6px"></div>
+  <div class="tog"><label for="t-seed"><svg class="ico"><use href="#i-star"/></svg> 只看影片推薦</label><input type="checkbox" id="t-seed"></div>
+  </details>
+  <p class="hint">速度是估算：用 llama.cpp 官方跑分與影片附表共 16 筆實測校準，誤差約 ±15%（MoE 約 ±30%）。</p>
+</aside>
+
+<main id="main">
+  <div class="hwbar" id="hwbar" aria-live="polite"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="box" aria-labelledby="map-h">
+    <div class="boxh"><h2 id="map-h"><svg class="ico"><use href="#i-mem"/></svg>需要多少記憶體</h2><span class="sp"></span>
+      <div class="legend" id="map-legend"></div></div>
+    <svg id="map" role="img" aria-label="各模型需要的記憶體與你的硬體上限"></svg>
+  </section>
+
+  <section class="box" id="how" aria-labelledby="how-h">
+    <div class="boxh"><h2 id="how-h"><svg class="ico"><use href="#i-info"/></svg>怎麼算的</h2></div>
+    <div class="how">
+      <svg viewBox="0 0 520 200" role="img" aria-label="每產生一個字，就要把模型權重從記憶體讀一遍給運算核心">
+        <rect style="fill:color-mix(in oklab,var(--accent) 12%,var(--surface));stroke:var(--accent)" x="14" y="40" width="170" height="120" rx="12"/>
+        <text style="fill:var(--muted)" x="99" y="30" text-anchor="middle" font-size="13">顯存（容量）</text>
+        <g style="fill:var(--accent)">
+          <rect x="30" y="56" width="138" height="16" rx="4" opacity=".9"/><rect x="30" y="78" width="138" height="16" rx="4" opacity=".75"/>
+          <rect x="30" y="100" width="138" height="16" rx="4" opacity=".6"/><rect x="30" y="122" width="90" height="16" rx="4" opacity=".45"/>
+        </g>
+        <text style="fill:var(--muted)" x="99" y="178" text-anchor="middle" font-size="12">放得下 = 跑得起來</text>
+        <path style="fill:none;stroke:var(--accent2)" class="flow" d="M188 100 H330" stroke-width="6" stroke-linecap="round"/>
+        <text style="fill:var(--muted)" x="259" y="88" text-anchor="middle" font-size="13">頻寬（每秒搬幾 GB）</text>
+        <text style="fill:var(--muted)" x="259" y="124" text-anchor="middle" font-size="12">每吐 1 個字，權重讀一遍</text>
+        <g class="pulse"><rect style="fill:color-mix(in oklab,var(--accent2) 16%,var(--surface));stroke:var(--accent2)" x="336" y="58" width="90" height="84" rx="12"/>
+        <text style="fill:var(--fg)" x="381" y="96" text-anchor="middle" font-size="13">運算</text><text style="fill:var(--muted)" x="381" y="114" text-anchor="middle" font-size="11">TFLOPS</text></g>
+        <path style="fill:none;stroke:var(--good)" class="flow" d="M430 100 H500" stroke-width="4" stroke-linecap="round"/>
+        <text style="fill:var(--muted)" x="468" y="88" text-anchor="middle" font-size="12">tok/s</text>
+      </svg>
+      <ol>
+        <li><b>跑不跑得起來</b>：模型檔＋<span class="term" data-term="kv">KV 快取</span>＋約 1 GB，要塞進顯存；不夠時可<span class="term" data-term="offload">卸載</span>到系統記憶體，但會慢很多。</li>
+        <li><b>多快</b>：<code>tok/s ≈ 1 ÷ ((權重＋KV) ÷ (0.88 × 頻寬) + 1.6 ms)</code>；<span class="term" data-term="moe">MoE</span> 只讀<span class="term" data-term="active">活躍參數</span>，所以大模型也能快，但每個字多約 1.9 ms 的專家路由成本。</li>
+        <li><b>分級</b>：<span class="badge t-ok"><svg class="ico"><use href="#i-bolt"/></svg>順暢</span> ≥ 20 tok/s · <span class="badge t-use"><svg class="ico"><use href="#i-check"/></svg>可用</span> ≥ 8 · <span class="badge t-slow"><svg class="ico"><use href="#i-snail"/></svg>勉強</span> 放得下但更慢 · <span class="badge t-no"><svg class="ico"><use href="#i-x"/></svg>跑不動</span>。生圖、影片看顯存門檻與每張／每段秒數。</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="search"><svg class="ico"><use href="#i-search"/></svg><label class="sr" for="q">搜尋模型</label><input id="q" type="search" placeholder="搜尋模型、廠商" autocomplete="off"></div>
+    <div class="seg" id="sort" aria-label="排序"></div>
+    <span class="sp"></span>
+    <span class="chip" id="count"></span>
+    <div class="seg" id="view" aria-label="檢視"></div>
+  </div>
+  <div class="grid" id="cards"></div>
+  <div class="box twrap" id="tablebox" hidden><table id="tbl"></table></div>
+</main>
+</div>
+
+<footer class="foot">
+  <p>種子資料：Slot Agent 索特特工〈時間不多了，快備份你的開源模型寶藏！〉（2026-12-15）與其配套文件；其餘模型、硬體與授權由多路研究代理查 Hugging Face API 與官方頁面後交叉核對。速度與生成時間是估算，不是保證；授權以各模型頁原文為準。</p>
+  <p id="srcs"></p>
+</footer>
+
+<div id="tip" popover="manual" role="tooltip"></div>
+
+<dialog id="gl" aria-labelledby="gl-h">
+  <div class="dh"><svg class="ico lg"><use href="#i-book"/></svg><h2 id="gl-h">詞彙表</h2>
+    <div class="search"><svg class="ico"><use href="#i-search"/></svg><label class="sr" for="gq">搜尋詞彙</label><input id="gq" type="search" placeholder="搜尋" autocomplete="off"></div>
+    <button class="ibtn" type="button" id="gl-close" aria-label="關閉"><svg class="ico lg"><use href="#i-x"/></svg></button></div>
+  <div class="gl-list" id="gl-list"></div>
+</dialog>
+
+<script id="data" type="application/json">{"asof":"2026-12-19","sources":[{"id":"seed-doc","title":"開源模型備份清單｜Slot Agent 索特特工（Google 文件，資料日期 2026-12-15）","url":""},{"id":"seed-video","title":"Slot Agent〈時間不多了，快備份你的開源模型寶藏！〉逐字稿（2026-12-15）","url":""},{"id":"hf-api","title":"Hugging Face Hub API（models / tree，2026-12-19 查詢）","url":"https://huggingface.co/api/models"},{"id":"hwc-rank","title":"hardware-corner.net GPU ranking for local LLM（Qwen3 8B Q4_K_XL, 16K ctx）","url":"https://www.hardware-corner.net/gpu-ranking-local-llm/"},{"id":"hwc-q38","title":"hardware-corner.net Qwen3.8-27B hardware tests","url":"https://www.hardware-corner.net/qwen3-8-27b-hardware-tests/"},{"id":"hwc-gptoss-off","title":"hardware-corner.net gpt-oss MoE offloading guide","url":"https://www.hardware-corner.net/guides/gpt-oss-offloading-moe-layers/"},{"id":"lcpp-15013","title":"llama.cpp discussion #15013 (CUDA scoreboard)","url":"https://github.com/ggml-org/llama.cpp/discussions/15013"},{"id":"lcpp-15021","title":"llama.cpp discussion #15021 (ROCm scoreboard)","url":"https://github.com/ggml-org/llama.cpp/discussions/15021"},{"id":"lcpp-10879","title":"llama.cpp discussion #10879 (Vulkan scoreboard)","url":"https://github.com/ggml-org/llama.cpp/discussions/10879"},{"id":"lcpp-4167","title":"llama.cpp discussion #4167 (Apple Silicon scoreboard)","url":"https://github.com/ggml-org/llama.cpp/discussions/4167"},{"id":"lcpp-15396","title":"llama.cpp discussion #15396 (gpt-oss guide)","url":"https://github.com/ggml-org/llama.cpp/discussions/15396"},{"id":"lcpp-quant","title":"llama.cpp tools/quantize README","url":"https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/quantize/README.md"},{"id":"lcpp-common","title":"llama.cpp common/common.h (--fit defaults)","url":"https://raw.githubusercontent.com/ggml-org/llama.cpp/master/common/common.h"},{"id":"lcpp-multigpu","title":"llama.cpp docs/multi-gpu.md","url":"https://raw.githubusercontent.com/ggml-org/llama.cpp/HEAD/docs/multi-gpu.md"},{"id":"moe-offload","title":"llama.cpp MoE offload guide (Doctor-Shotgun, HF blog)","url":"https://huggingface.co/blog/Doctor-Shotgun/llamacpp-moe-offload-guide"},{"id":"comfy-mm","title":"ComfyUI comfy/model_management.py","url":"https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy/model_management.py"},{"id":"comfy-readme","title":"ComfyUI README","url":"https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/README.md"},{"id":"geerling","title":"geerlingguy/ai-benchmarks README","url":"https://raw.githubusercontent.com/geerlingguy/ai-benchmarks/master/README.md"},{"id":"strix-lhl","title":"lhl/strix-halo-testing llm-bench","url":"https://raw.githubusercontent.com/lhl/strix-halo-testing/main/llm-bench/README.md"},{"id":"strix-kyuz0","title":"kyuz0/strixhalo-homelab llama.cpp performance","url":"https://raw.githubusercontent.com/kyuz0/strixhalo-homelab/HEAD/AI/llamacpp-performance.md"},{"id":"unsloth-qwen4","title":"Unsloth docs: Qwen4","url":"https://unsloth.ai/docs/models/qwen4"},{"id":"cfg-qwen4","title":"computingforgeeks: Run Qwen4-35B-A3B locally","url":"https://computingforgeeks.com/run-qwen4-35b-a3b-locally/"},{"id":"wcc-qwen4","title":"wccftech: Qwen4 710 tok/s on RTX 5090 (headline)","url":"https://wccftech.com/alibabas-free-qwen4-ai-now-runs-at-a-blistering-710-tokens-per-second-on-an-rtx-5090-while-even-the-rtx-3060-manages-77/"},{"id":"wcc-dsv41","title":"wccftech: DeepSeek V4.1 Flash on RTX 3090/5090 (headline)","url":"https://wccftech.com/deepseeks-latest-v4-1-flash-ai-model-can-already-run-on-a-single-rtx-3090-hits-27-tokens-per-second-on-an-rtx-5090-thanks-to-open-source-tool/"},{"id":"llmcheck-dsv41","title":"LLMCheck: DeepSeek V4.1 Flash on M3 Ultra","url":"https://llmcheck.net/models/deepseek-v41-flash-on-m3-ultra/"},{"id":"hackmd-q38","title":"HackMD: Qwen3.8-27B speculative decoding on RTX 3090","url":"https://hackmd.io/@thc1006/qwen3-8-27b-speculative-decoding-rtx-3090"},{"id":"hf-discuss-3090","title":"HF forum: how many tokens will an old 3090 produce","url":"https://discuss.huggingface.co/t/how-many-tokens-will-an-old-3090-produce/179251"},{"id":"markaicode","title":"markaicode llama.cpp RTX 4090 benchmark","url":"https://markaicode.com/benchmarks/llamacpp-llama-33-rtx-4090-throughput-benchmark/"},{"id":"wiki-gf10","title":"Wikipedia: GeForce 10 series","url":"https://en.wikipedia.org/wiki/GeForce_10_series"},{"id":"wiki-gf16","title":"Wikipedia: GeForce GTX 16 series","url":"https://en.wikipedia.org/wiki/GeForce_GTX_16_series"},{"id":"wiki-rtx20","title":"Wikipedia: GeForce RTX 20 series","url":"https://en.wikipedia.org/wiki/GeForce_RTX_20_series"},{"id":"wiki-rtx30","title":"Wikipedia: GeForce RTX 30 series","url":"https://en.wikipedia.org/wiki/GeForce_RTX_30_series"},{"id":"wiki-rtx40","title":"Wikipedia: GeForce RTX 40 series","url":"https://en.wikipedia.org/wiki/GeForce_RTX_40_series"},{"id":"wiki-rtx50","title":"Wikipedia: GeForce RTX 50 series","url":"https://en.wikipedia.org/wiki/GeForce_RTX_50_series"},{"id":"wiki-rx7000","title":"Wikipedia: Template AMD Radeon RX 7000","url":"https://en.wikipedia.org/wiki/Template:AMD_Radeon_RX_7000"},{"id":"wiki-rx9000","title":"Wikipedia: Radeon RX 9000 series","url":"https://en.wikipedia.org/wiki/Radeon_RX_9000_series"},{"id":"wiki-r9700","title":"Wikipedia: Template AMD Radeon AI Pro R9000","url":"https://en.wikipedia.org/wiki/Template:AMD_Radeon_AI_Pro_R9000"},{"id":"nv-rtx6000ada","title":"NVIDIA RTX 6000 Ada product page","url":"https://www.nvidia.com/en-us/products/workstations/rtx-6000/"},{"id":"nv-pro5000","title":"NVIDIA RTX PRO 5000 Blackwell page","url":"https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/"},{"id":"nv-pro6000","title":"NVIDIA RTX PRO 6000 Blackwell page","url":"https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/"},{"id":"nv-spark","title":"NVIDIA DGX Spark page","url":"https://www.nvidia.com/en-us/products/workstations/dgx-spark/"},{"id":"nv-spark-price","title":"NVIDIA forum: DGX Spark price change 2026-02-23","url":"https://forums.developer.nvidia.com/t/2-23-2026-price-change-announcement/361713"},{"id":"hwbusters-spark","title":"hwbusters: DGX Spark 64GB $4,999 / 128GB $6,950","url":"https://hwbusters.com/news/nvidia-dgx-spark-64gb-arrives-at-4999-as-the-128gb-model-jumps-to-6950/"},{"id":"intel-b60","title":"Intel Arc Pro B60 datasheet","url":"https://www.intel.com/content/dam/www/central-libraries/us/en/documents/2026-03/datasheet-b60-gpu.pdf"},{"id":"intel-b70","title":"Intel Arc Pro B70 product page","url":"https://www.intel.com/content/www/us/en/products/sku/245797/intel-arc-pro-b70-graphics.html"},{"id":"sr-b70","title":"StorageReview: Intel Arc Pro B70 review","url":"https://www.storagereview.com/review/intel-arc-pro-b70-review"},{"id":"toms-arc","title":"Tom's Hardware: Intel Battlemage everything we know","url":"https://www.tomshardware.com/pc-components/gpus/intel-battlemage-arc-b-series-gpus-everything-we-know"},{"id":"apple-m5pro","title":"Apple Newsroom 2026-03: M5 Pro and M5 Max","url":"https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/"},{"id":"apple-m6","title":"Apple Newsroom 2026-08: M6 and M5 Ultra","url":"https://apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute"},{"id":"apple-studio","title":"Apple Mac Studio tech specs","url":"https://www.apple.com/za/mac-studio/specs"},{"id":"macrumors-m5","title":"MacRumors 2026-03-03: M5 Pro and M5 Max","url":"https://www.macrumors.com/2026/03/03/apple-debuts-m5-pro-and-m5-max-chips/"},{"id":"macrumors-m5u","title":"MacRumors 2026-08-25: Mac Studio M5 Ultra","url":"https://macrumors.com/2026/08/25/apple-announces-new-mac-studio-with-m5-ultra-chip/"},{"id":"tc-m6","title":"TechCrunch 2026-10-27: MacBook Pro M6","url":"https://techcrunch.com/2026/10/27/apple-unveils-new-14-inch-macbook-pro-with-m6-chip/"},{"id":"amd-495","title":"AMD Ryzen AI Max+ PRO 495 product page","url":"https://amd.com/en/products/processors/laptop/ryzen-pro/ai-max-pro-400-series/amd-ryzen-ai-max-plus-pro-495.html"},{"id":"guru3d-495","title":"Guru3D: Ryzen AI Halo 192GB platform","url":"https://www.guru3d.com/story/amd-launches-ryzen-ai-halo-developer-platform-with-192gb-unified-memory/"},{"id":"phoronix-fw","title":"Phoronix: Framework Desktop Gorgon Halo","url":"https://www.phoronix.com/news/Framework-Desktop-Gorgon-Halo"},{"id":"nbc-strix","title":"Notebookcheck: Strix Halo refresh","url":"https://www.notebookcheck.net/AMD-Strix-Halo-refresh-leaks-online-with-massive-memory-upgrade.1288477.0.html"},{"id":"toms-fw","title":"Tom's Hardware: Framework raises desktop prices","url":"https://www.tomshardware.com/desktops/gaming-pcs/diy-pc-maker-framework-finally-succumbs-to-ram-apocalypse-is-raising-prices-on-its-desktops-now-starts-at-usd1-139-with-32gb-128gb-up-usd450"},{"id":"cpubld-5080s","title":"cpubld: RTX 5080 Super 24GB cancelled (report)","url":"https://cpubld.com/rtx-5080-24gb-super-cancelled/"},{"id":"h3-d35","title":"HF Comfy-Org/MiniMax-H3 discussion #35 (RTX 3060)","url":"https://huggingface.co/Comfy-Org/MiniMax-H3/discussions/35"},{"id":"h3-d59","title":"HF Comfy-Org/MiniMax-H3 discussion #59 (GPU timings)","url":"https://huggingface.co/Comfy-Org/MiniMax-H3/discussions/59"},{"id":"nvf-h3-spark","title":"NVIDIA forum: MiniMax-H3 on DGX Spark","url":"https://forums.developer.nvidia.com/t/it-takes-6-minutes-for-minimax-h3-to-generate-a-5-second-480p-video-on-dgx-spark-how-long-does-it-take-for-yours/379139"},{"id":"nvf-qimg-spark","title":"NVIDIA forum: Qwen-Image 2.1 on DGX Spark","url":"https://forums.developer.nvidia.com/t/qwen-image-2-1-on-dgx-spark-54-s-per-1024-image-40-steps-31-6-gb-and-a-fix-for-the-pink-vertical-line/384774"},{"id":"lightx2v","title":"lightx2v/Wan2.2-Distill-Models model card","url":"https://huggingface.co/lightx2v/Wan2.2-Distill-Models"},{"id":"hy15-card","title":"tencent/HunyuanVideo-1.5 model card","url":"https://huggingface.co/tencent/HunyuanVideo-1.5"},{"id":"voxcpm2-card","title":"openbmb/VoxCPM2 model card","url":"https://huggingface.co/openbmb/VoxCPM2"},{"id":"ltx-fp8","title":"HF guillaume127/LTX-2.5-FP8 (community)","url":"https://huggingface.co/guillaume127/LTX-2.5-FP8"},{"id":"ltx-comfy","title":"ComfyUI docs: LTX-2.5","url":"https://docs.comfy.org/tutorials/video/ltx/ltx-2-5.md"},{"id":"ltx-runpod","title":"RunPod blog: LTX-2.5","url":"https://www.runpod.io/blog/ltx-2-5-the-open-weights-world-model-built-for-speed-and-how-to-run-it-on-runpod"},{"id":"zimg-blog","title":"runaihome: Z-Image-Turbo on 16GB (blog)","url":"https://runaihome.com/blog/z-image-turbo-16gb-vram-home-lab-image-gen-2026/"},{"id":"flux3-blog","title":"computingforgeeks: FLUX 3 Klein ComfyUI (blog)","url":"https://computingforgeeks.com/flux-3-klein-comfyui/"},{"id":"wan22-readme","title":"Wan2.2 GitHub README","url":"https://raw.githubusercontent.com/Wan-Video/Wan2.2/main/README.md"},{"id":"comfy-wan22","title":"ComfyUI docs: Wan2.2","url":"https://docs.comfy.org/tutorials/video/wan/wan2_2"},{"id":"nvfp4-blog","title":"NVIDIA blog: Introducing NVFP4","url":"https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference"},{"id":"brysbaert","title":"Brysbaert 2019: How many words do we read per minute","url":"https://reader.ku.edu/sites/reader/files/2024-01/How%20many%20words%20do%20we%20read%20per%20minute%20(1).pdf"}],"licenses":[{"id":"apache-2-0","name":"Apache License 2.0","commercial":"yes","conditions":"保留 LICENSE/NOTICE、標示修改；無用戶數或營收上限。","url":"https://www.apache.org/licenses/LICENSE-2.0"},{"id":"mit","name":"MIT License","commercial":"yes","conditions":"只需保留版權與授權聲明。","url":"https://opensource.org/license/mit"},{"id":"cc-by-4-0","name":"Creative Commons Attribution 4.0","commercial":"yes","conditions":"需署名；CC 授權用在權重上的法律效果不明確。","url":"https://creativecommons.org/licenses/by/4.0/"},{"id":"cc-by-nc-4-0","name":"Creative Commons Attribution-NonCommercial 4.0","commercial":"no","conditions":"需署名、僅限非商業。","url":"https://creativecommons.org/licenses/by-nc/4.0/"},{"id":"openrail-pp","name":"CreativeML Open RAIL++-M","commercial":"yes","conditions":"可商用，但 Attachment A 用途限制要一路傳給下游。","url":"https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md"},{"id":"gemma-terms","name":"Gemma Terms of Use（僅 Gemma 1/2/3）","commercial":"yes","conditions":"可商用無上限，但禁用政策需寫入下游合約；Gemma 4 已改 Apache 2.0。","url":"https://gemma.ai/resources/terms/"},{"id":"llama3x","name":"Llama 3.1 / 3.2 / 3.3 Community License","commercial":"conditional","conditions":"月活超過 7 億須向 Meta 申請；需標 Built with Llama、衍生模型名稱以 Llama 開頭、遵守 AUP。","url":"https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct"},{"id":"llama4","name":"Llama 4 Community License (2025-04-05)","commercial":"conditional","conditions":"月活超過 7 億須申請；Built with Llama、命名規則、AUP；多模態 Llama 4 不授權給設籍歐盟的個人或公司。","url":"https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct"},{"id":"qwen-community-1-0","name":"Qwen Community License 1.0（種子稱「通義社群授權」）","commercial":"conditional","conditions":"可商用；經營 Model-as-a-Service 或「AI 工作助理」（寫程式、辦公）業務須另取授權，內部使用除外；月活破 1 億或月營收破 2,000 萬美元須在介面顯示模型名。","url":"https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/main/LICENSE"},{"id":"qwen3-8-max","name":"Qwen3.8-Max License","commercial":"conditional","conditions":"同 Qwen Community 1.0，但 MaaS／AI 工作助理只在集團 12 個月營收破 5,000 萬美元時才須另取授權。","url":"https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B/blob/main/LICENSE"},{"id":"qwen-research","name":"Qwen Research License Agreement (2026-09-20)","commercial":"no","conditions":"僅限研究與評估；商用須另取授權。","url":"https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE"},{"id":"glm-5-3","name":"GLM-5.3 License (Z.AI)","commercial":"yes","conditions":"MIT 式；唯一例外是 12 個月營收破 100 億美元的 MaaS 業者須先通過 Z.AI 安全審查。","url":"https://huggingface.co/zai-org/GLM-5.3/blob/main/LICENSE"},{"id":"kimi-k3","name":"Kimi K3 / K3.1-Pro License (Moonshot)","commercial":"conditional","conditions":"集團 12 個月營收破 2,000 萬美元的 MaaS 業者須另簽約；月活破 1 億或月營收破 2,000 萬美元須在介面顯示模型名。","url":"https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/LICENSE"},{"id":"minimax-m2-7-nc","name":"MiniMax M2.7 Non-Commercial License","commercial":"no","conditions":"個人自架與非營利研究免費；任何商用須先取得 MiniMax 書面授權。","url":"https://huggingface.co/MiniMaxAI/MiniMax-M2.7/blob/main/LICENSE"},{"id":"minimax-community","name":"MiniMax Community License（M3 系列）","commercial":"conditional","conditions":"商用需標 Built with MiniMax M3；年營收 2,000 萬美元以下寄一次通知信，以上須事先書面授權。","url":"https://huggingface.co/MiniMaxAI/MiniMax-M3/blob/main/LICENSE"},{"id":"minimax-h3-community","name":"MiniMax H3 Community License（H3、H3-Image 及其衍生如 HyperFlow）","commercial":"region-restricted","conditions":"美國、歐盟、英國、韓國完全不授權，模型與產出都不能在當地使用或播放（台灣不在排除名單）；其他地區年營收破 2,000 萬美元須書面授權；產出不得用來改進其他模型。","url":"https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"},{"id":"mistral-ecosystem-open-weight","name":"Mistral Ecosystem Open-Weight License (modified MIT, 2026)","commercial":"conditional","conditions":"MIT 式，但經營 MaaS 者（不論營收）須另取商用授權。","url":"https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/blob/main/LICENSE"},{"id":"mistral-5-ecosystem-open-weight","name":"Mistral 5 Ecosystem Open-Weight License (2026-12)","commercial":"conditional","conditions":"經營 MaaS 或集團 12 個月營收破 10 億美元者，使用前須另取商用授權。","url":"https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/blob/main/LICENSE.md"},{"id":"mistral-modified-mit","name":"Mistral Modified MIT License (Devstral 2 / Medium 3.5)","commercial":"conditional","conditions":"公司（或雇主）上月全球合併營收超過 2,000 萬美元時，不得行使任何權利，須向 Mistral 購買商用授權。","url":"https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512/blob/main/LICENSE"},{"id":"mistral-research-license","name":"Mistral AI Research License (MRL-0.1)","commercial":"no","conditions":"模型、衍生物與產出僅限非商業研究。","url":"https://mistral.ai/licenses/MRL-0.1.md"},{"id":"openmdw-1-1","name":"OpenMDW License 1.1","commercial":"yes","conditions":"寬鬆授權，產出無限制；散布需保留授權與聲明，提起 IP 訴訟則權利終止。","url":"https://huggingface.co/nvidia/NVIDIA-Nemotron-Parse-2.0/blob/main/LICENSE"},{"id":"nvidia-open-model","name":"NVIDIA Open Model License (2025-10-24)","commercial":"yes","conditions":"可商用無上限；繞過安全護欄且無替代時權利自動終止；需附 NVIDIA 授權聲明。","url":"https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"},{"id":"flux-kommunity","name":"FLUX Kommunity License v1.0 (BFL)","commercial":"conditional","conditions":"非商用免費；集團年營收低於 500 萬美元的 Qualifying User 可商用產出，但須做內容過濾並揭露 AI 生成；其他人須付費授權。需登入同意。","url":"https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/main/LICENSE.md"},{"id":"flux-non-commercial","name":"FLUX Non-Commercial License v2.1","commercial":"no","conditions":"權重僅限非商業、非生產用途；產出可商用，但不得用來訓練競品。","url":"https://huggingface.co/black-forest-labs/FLUX.2-dev/blob/main/LICENSE.md"},{"id":"krea-2-community","name":"Krea 2 Community License（PDF，未讀）","commercial":"conditional","conditions":"授權為 PDF 且需登入，本研究未讀到全文；商用條件未驗證，請先讀條款。","url":"https://huggingface.co/krea/Krea-2-Turbo"},{"id":"ltx-2x-community","name":"LTX-2.x Community License (2026-08-11, amended 2026-11-11)","commercial":"conditional","conditions":"企業連同關係企業年營收低於 1,000 萬美元可免費商用（需遵守用途限制）；以上須付費簽約。需登入同意。","url":"https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x"},{"id":"tencent-hunyuan-community","name":"Tencent Hunyuan Community License","commercial":"region-restricted","conditions":"歐盟、英國、南韓不適用（模型與產出不得在當地使用）；其他地區可商用，月活破 1 億須向騰訊申請。","url":"https://huggingface.co/tencent/HunyuanVideo-1.5/blob/main/LICENSE"},{"id":"bilibili-model-license","name":"bilibili Model License（IndexTTS）","commercial":"conditional","conditions":"月活破 1 億或年營收破 10 億人民幣須另取授權；不得用來改進其他 AI 模型。","url":"https://huggingface.co/IndexTeam/IndexTTS-2.5/resolve/main/LICENSE"},{"id":"stability-community","name":"Stability AI Community License (2024-07-05)","commercial":"conditional","conditions":"年營收低於 100 萬美元可商用（需註冊）；以上須企業授權。","url":"https://huggingface.co/stabilityai/stable-diffusion-3.5-large/blob/main/LICENSE.md"}],"devices":[{"id":"geforce-gt-1030-gddr5","name":"GeForce GT 1030 (GDDR5)","vendor":"NVIDIA","kind":"dgpu","mem_gb":2,"bw_gbs":48,"tflops":1.13,"tdp_w":30,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"只能跑 1-2 GB 的小模型（如 Qwen3.5-2B Q4）；DDR4 版頻寬只剩約 16.8 GB/s [回憶未驗]。"},{"id":"geforce-gtx-1060-6gb","name":"GeForce GTX 1060 6GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":6,"bw_gbs":192,"tflops":4.4,"tdp_w":120,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"TFLOPS [回憶]；Pascal FP16 被閹割。"},{"id":"geforce-gtx-1660-6gb","name":"GeForce GTX 1660 6GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":6,"bw_gbs":192,"tflops":5.0,"tdp_w":120,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"1660 Super/Ti 為 GDDR6 336/288 GB/s；TFLOPS、MSRP [回憶]。"},{"id":"geforce-rtx-2060-6gb","name":"GeForce RTX 2060 6GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":6,"bw_gbs":336,"tflops":6.45,"tdp_w":160,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"影片提到有人用 2060 靠系統記憶體跑 MiniMax-H3，很慢。"},{"id":"geforce-rtx-2080-ti","name":"GeForce RTX 2080 Ti","vendor":"NVIDIA","kind":"dgpu","mem_gb":11,"bw_gbs":616,"tflops":13.4,"tdp_w":250,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 97.6 tok/s。"},{"id":"geforce-rtx-3060-12gb","name":"GeForce RTX 3060 12GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":360,"tflops":12.7,"tdp_w":170,"street_usd":364,"backend":"cuda","tok_s_8b":42,"notes":"種子：每 GB 最便宜（約 US$30/GB）；日本拍賣中位數 ¥45,550（約 NT$9,300）。8GB 版只有 240 GB/s。"},{"id":"geforce-rtx-3060-ti","name":"GeForce RTX 3060 Ti","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":448,"tflops":16.2,"tdp_w":200,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"TDP、MSRP [回憶]。"},{"id":"geforce-rtx-3070","name":"GeForce RTX 3070","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":448,"tflops":20.3,"tdp_w":220,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 78.7 tok/s。"},{"id":"geforce-rtx-3080-10gb","name":"GeForce RTX 3080 10GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":10,"bw_gbs":760,"tflops":29.8,"tdp_w":320,"street_usd":null,"backend":"cuda","tok_s_8b":74.2,"notes":""},{"id":"geforce-rtx-3080-12gb","name":"GeForce RTX 3080 12GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":912,"tflops":30.6,"tdp_w":350,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"無官方 MSRP。"},{"id":"geforce-rtx-3090","name":"GeForce RTX 3090","vendor":"NVIDIA","kind":"dgpu","mem_gb":24,"bw_gbs":936,"tflops":35.6,"tdp_w":350,"street_usd":1735,"backend":"cuda","tok_s_8b":88,"notes":"日本拍賣中位數 ¥215,000（約 NT$44,000）。影片：寫程式 1/2/3/4 張卡 110/144/153/149 tok/s，第三張後不再變快。"},{"id":"geforce-rtx-3090-ti","name":"GeForce RTX 3090 Ti","vendor":"NVIDIA","kind":"dgpu","mem_gb":24,"bw_gbs":1008,"tflops":40.0,"tdp_w":450,"street_usd":null,"backend":"cuda","tok_s_8b":93.6,"notes":"TDP、MSRP [回憶]。"},{"id":"geforce-rtx-4060","name":"GeForce RTX 4060","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":272,"tflops":15.1,"tdp_w":115,"street_usd":378,"backend":"cuda","tok_s_8b":38,"notes":"tok/s 38 來自 LocalScore（另一測試站），與其他卡不完全可比。種子：日本二手價跟 3060 12GB 一樣但只有 8 GB，玩 AI 選 3060。"},{"id":"geforce-rtx-4060-ti-8gb","name":"GeForce RTX 4060 Ti 8GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":288,"tflops":22.1,"tdp_w":160,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"頻寬同 16GB 版。影片：8 GB 卡生 5 秒影片約 12-20 分鐘。"},{"id":"geforce-rtx-4060-ti-16gb","name":"GeForce RTX 4060 Ti 16GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":288,"tflops":22.1,"tdp_w":165,"street_usd":700,"backend":"cuda","tok_s_8b":34,"notes":"128-bit 窄匯流排，16 GB 但解碼慢；eBay 只有 14 筆，二手價參考就好。"},{"id":"geforce-rtx-4070","name":"GeForce RTX 4070","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":504,"tflops":29.15,"tdp_w":200,"street_usd":null,"backend":"cuda","tok_s_8b":52.1,"notes":""},{"id":"geforce-rtx-4070-super","name":"GeForce RTX 4070 Super","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":504,"tflops":35.48,"tdp_w":220,"street_usd":null,"backend":"cuda","tok_s_8b":56.2,"notes":""},{"id":"geforce-rtx-4070-ti","name":"GeForce RTX 4070 Ti","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":504,"tflops":40.1,"tdp_w":285,"street_usd":796,"backend":"cuda","tok_s_8b":58,"notes":"種子表中唯一二手價約等於首發價的卡。"},{"id":"geforce-rtx-4070-ti-super","name":"GeForce RTX 4070 Ti Super","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":672,"tflops":44.1,"tdp_w":285,"street_usd":1082,"backend":"cuda","tok_s_8b":72,"notes":"日本拍賣中位數 ¥138,000（約 NT$28,300）。"},{"id":"geforce-rtx-4080","name":"GeForce RTX 4080","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":716.8,"tflops":48.74,"tdp_w":320,"street_usd":null,"backend":"cuda","tok_s_8b":77.9,"notes":""},{"id":"geforce-rtx-4080-super","name":"GeForce RTX 4080 Super","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":736,"tflops":51.3,"tdp_w":320,"street_usd":null,"backend":"cuda","tok_s_8b":79.4,"notes":""},{"id":"geforce-rtx-4090","name":"GeForce RTX 4090","vendor":"NVIDIA","kind":"dgpu","mem_gb":24,"bw_gbs":1008,"tflops":82.6,"tdp_w":450,"street_usd":3380,"backend":"cuda","tok_s_8b":104,"notes":"日本拍賣中位數 ¥428,000（約 NT$87,700）。影片：功耗從 450 W 限到 290 W，聊天速度幾乎不變；6 張約 2,700 W，超過台灣一般插座約 1,650 W。"},{"id":"geforce-rtx-5050","name":"GeForce RTX 5050","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":320,"tflops":13.2,"tdp_w":130,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":""},{"id":"geforce-rtx-5060","name":"GeForce RTX 5060","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":448,"tflops":19.2,"tdp_w":145,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":""},{"id":"geforce-rtx-5060-ti-8gb","name":"GeForce RTX 5060 Ti 8GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":8,"bw_gbs":448,"tflops":23.7,"tdp_w":180,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"頻寬同 16GB 版。"},{"id":"geforce-rtx-5060-ti-16gb","name":"GeForce RTX 5060 Ti 16GB","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":448,"tflops":23.7,"tdp_w":180,"street_usd":734,"backend":"cuda","tok_s_8b":51,"notes":"種子建議的起點（16 GB 生 5 秒影片約 2-7 分鐘）。新卡各國價：台灣 NT$24,488、美國 US$830 未稅、日本 ¥131,980、澳洲 A$1,091 最便宜、韓國最貴約 NT$30,300。"},{"id":"geforce-rtx-5070","name":"GeForce RTX 5070","vendor":"NVIDIA","kind":"dgpu","mem_gb":12,"bw_gbs":672,"tflops":30.9,"tdp_w":250,"street_usd":null,"backend":"cuda","tok_s_8b":59.1,"notes":""},{"id":"geforce-rtx-5070-ti","name":"GeForce RTX 5070 Ti","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":896,"tflops":43.9,"tdp_w":300,"street_usd":1382,"backend":"cuda","tok_s_8b":88,"notes":"日本拍賣中位數 ¥202,500（約 NT$41,500）。"},{"id":"geforce-rtx-5080","name":"GeForce RTX 5080","vendor":"NVIDIA","kind":"dgpu","mem_gb":16,"bw_gbs":960,"tflops":56.3,"tdp_w":360,"street_usd":null,"backend":"cuda","tok_s_8b":94.1,"notes":"2026-10-30 從 NVIDIA 商城下架；5080 Super 24GB 據報取消（NVIDIA 未證實）。"},{"id":"geforce-rtx-5090","name":"GeForce RTX 5090","vendor":"NVIDIA","kind":"dgpu","mem_gb":32,"bw_gbs":1792,"tflops":104.8,"tdp_w":575,"street_usd":6667,"backend":"cuda","tok_s_8b":145,"notes":"二手開價約 MSRP 的 3.3 倍；每 GB 約 US$208（3060 約 US$30）。影片：模型放得下時比 4090 快 40-60%；6 張約 3,450 W。"},{"id":"rtx-a6000","name":"RTX A6000","vendor":"NVIDIA","kind":"workstation","mem_gb":48,"bw_gbs":768,"tflops":38.7,"tdp_w":300,"street_usd":null,"backend":"cuda","tok_s_8b":64.3,"notes":"規格與 MSRP [回憶，未重抓 NVIDIA 頁]。"},{"id":"rtx-6000-ada-generation","name":"RTX 6000 Ada Generation","vendor":"NVIDIA","kind":"workstation","mem_gb":48,"bw_gbs":960,"tflops":91.1,"tdp_w":300,"street_usd":null,"backend":"cuda","tok_s_8b":98.7,"notes":"頻寬與 MSRP [回憶]。"},{"id":"rtx-pro-5000-blackwell","name":"RTX PRO 5000 Blackwell","vendor":"NVIDIA","kind":"workstation","mem_gb":48,"bw_gbs":1344,"tflops":null,"tdp_w":300,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"另有 72 GB 版；價格未驗證。"},{"id":"rtx-pro-6000-blackwell-workstation","name":"RTX PRO 6000 Blackwell Workstation","vendor":"NVIDIA","kind":"workstation","mem_gb":96,"bw_gbs":1792,"tflops":125,"tdp_w":600,"street_usd":null,"backend":"cuda","tok_s_8b":140.6,"notes":"同頁：gpt-oss-120B 182 tok/s、Llama 70B 28 tok/s；價格未驗證。"},{"id":"radeon-rx-7600","name":"Radeon RX 7600","vendor":"AMD","kind":"dgpu","mem_gb":8,"bw_gbs":288,"tflops":21.75,"tdp_w":165,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"RX 7600 XT 16GB 同頻寬、US$329。Vulkan 實測 LLaMA-2 7B Q4_0 58.0 tok/s。"},{"id":"radeon-rx-7800-xt","name":"Radeon RX 7800 XT","vendor":"AMD","kind":"dgpu","mem_gb":16,"bw_gbs":624,"tflops":37.32,"tdp_w":263,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 120.9 tok/s。"},{"id":"radeon-rx-7900-xtx","name":"Radeon RX 7900 XTX","vendor":"AMD","kind":"dgpu","mem_gb":24,"bw_gbs":960,"tflops":61.4,"tdp_w":355,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 182.6 tok/s、ROCm 167.1。TFLOPS、TDP [回憶]。"},{"id":"radeon-rx-9060-xt-16gb","name":"Radeon RX 9060 XT 16GB","vendor":"AMD","kind":"dgpu","mem_gb":16,"bw_gbs":320,"tflops":25.6,"tdp_w":160,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"8GB 版 US$299。Vulkan 實測 LLaMA-2 7B Q4_0 71.1 tok/s。"},{"id":"radeon-rx-9070-gre","name":"Radeon RX 9070 GRE","vendor":"AMD","kind":"dgpu","mem_gb":12,"bw_gbs":432,"tflops":34.3,"tdp_w":null,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"2026-06-01 全球上市。"},{"id":"radeon-rx-9070","name":"Radeon RX 9070","vendor":"AMD","kind":"dgpu","mem_gb":16,"bw_gbs":640,"tflops":36.1,"tdp_w":220,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 119.7 tok/s。"},{"id":"radeon-rx-9070-xt","name":"Radeon RX 9070 XT","vendor":"AMD","kind":"dgpu","mem_gb":16,"bw_gbs":640,"tflops":48.7,"tdp_w":304,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 138.5 tok/s。"},{"id":"radeon-ai-pro-r9700","name":"Radeon AI PRO R9700","vendor":"AMD","kind":"workstation","mem_gb":32,"bw_gbs":640,"tflops":47.84,"tdp_w":300,"street_usd":null,"backend":"rocm","tok_s_8b":null,"notes":"Vulkan 實測 LLaMA-2 7B Q4_0 145.7 tok/s；價格未驗證。"},{"id":"intel-arc-b580","name":"Intel Arc B580","vendor":"Intel","kind":"dgpu","mem_gb":12,"bw_gbs":456,"tflops":null,"tdp_w":190,"street_usd":null,"backend":"vulkan","tok_s_8b":null,"notes":"規格 [回憶]；Vulkan 實測 LLaMA-2 7B Q4_0 70.1 tok/s。消費級 B770 未正式推出。","eff":0.6},{"id":"intel-arc-pro-b60","name":"Intel Arc Pro B60","vendor":"Intel","kind":"workstation","mem_gb":24,"bw_gbs":456,"tflops":null,"tdp_w":200,"street_usd":null,"backend":"vulkan","tok_s_8b":null,"notes":"MSRP 約 US$600（報導）；有雙 B60 48 GB 板卡。Vulkan 實測 65.3 tok/s（LLaMA-2 7B Q4_0）。","eff":0.6},{"id":"intel-arc-pro-b70","name":"Intel Arc Pro B70","vendor":"Intel","kind":"workstation","mem_gb":32,"bw_gbs":608,"tflops":22.94,"tdp_w":230,"street_usd":null,"backend":"vulkan","tok_s_8b":null,"notes":"2026-03-25 上市；Vulkan 實測 113.6 tok/s（LLaMA-2 7B Q4_0）。","eff":0.6},{"id":"apple-m1","name":"Apple M1","vendor":"Apple","kind":"apple","mem_gb":16,"bw_gbs":68,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"mem 為最大配置 [回憶]；實測 LLaMA-2 7B Q4_0 14.2 tok/s。","usable_gb":10},{"id":"apple-m1-pro","name":"Apple M1 Pro","vendor":"Apple","kind":"apple","mem_gb":32,"bw_gbs":200,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 36.4 tok/s（LLaMA-2 7B Q4_0）。","usable_gb":21},{"id":"apple-m1-max","name":"Apple M1 Max","vendor":"Apple","kind":"apple","mem_gb":64,"bw_gbs":400,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 61.2 tok/s（32c）。","usable_gb":46},{"id":"apple-m1-ultra","name":"Apple M1 Ultra","vendor":"Apple","kind":"apple","mem_gb":128,"bw_gbs":800,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 83.7 tok/s（64c）；雙晶片效率較低。","eff":0.55,"usable_gb":100},{"id":"apple-m2","name":"Apple M2","vendor":"Apple","kind":"apple","mem_gb":24,"bw_gbs":100,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 21.9 tok/s。","usable_gb":16},{"id":"apple-m2-pro","name":"Apple M2 Pro","vendor":"Apple","kind":"apple","mem_gb":32,"bw_gbs":200,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 38.9 tok/s。","usable_gb":21},{"id":"apple-m2-max","name":"Apple M2 Max","vendor":"Apple","kind":"apple","mem_gb":96,"bw_gbs":400,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 66.0 tok/s（38c）。","usable_gb":69},{"id":"apple-m2-ultra","name":"Apple M2 Ultra","vendor":"Apple","kind":"apple","mem_gb":192,"bw_gbs":800,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 94.3 tok/s（76c）；gpt-oss-120b 79.7 tok/s。","eff":0.55,"usable_gb":150},{"id":"apple-m3","name":"Apple M3","vendor":"Apple","kind":"apple","mem_gb":24,"bw_gbs":100,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 21.3 tok/s。","usable_gb":16},{"id":"apple-m3-pro","name":"Apple M3 Pro","vendor":"Apple","kind":"apple","mem_gb":36,"bw_gbs":150,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"頻寬比 M2 Pro 低；實測 30.7 tok/s。","usable_gb":23},{"id":"apple-m3-max","name":"Apple M3 Max","vendor":"Apple","kind":"apple","mem_gb":128,"bw_gbs":400,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"30c 版只有 36 GB／300 GB/s；實測 66.3 tok/s（40c）。","usable_gb":100},{"id":"apple-m3-ultra","name":"Apple M3 Ultra","vendor":"Apple","kind":"apple","mem_gb":512,"bw_gbs":819,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 92.1 tok/s（80c）；Llama 3.1 70B 14.1 tok/s、DeepSeek R1 671B Q4 19.9 tok/s（Ollama）。","eff":0.55,"usable_gb":399},{"id":"apple-m4","name":"Apple M4","vendor":"Apple","kind":"apple","mem_gb":32,"bw_gbs":120,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 24.1 tok/s。","usable_gb":21},{"id":"apple-m4-pro","name":"Apple M4 Pro","vendor":"Apple","kind":"apple","mem_gb":64,"bw_gbs":273,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 50.7 tok/s。","usable_gb":46},{"id":"apple-m4-max","name":"Apple M4 Max","vendor":"Apple","kind":"apple","mem_gb":128,"bw_gbs":546,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"32c 版 36 GB／410 GB/s；實測 83.1 tok/s（40c）。無 M4 Ultra。","usable_gb":100},{"id":"apple-m5","name":"Apple M5","vendor":"Apple","kind":"apple","mem_gb":32,"bw_gbs":153,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 31.9 tok/s。","usable_gb":21},{"id":"apple-m5-pro","name":"Apple M5 Pro","vendor":"Apple","kind":"apple","mem_gb":64,"bw_gbs":307,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"實測 66-68 tok/s。","usable_gb":46},{"id":"apple-m5-max","name":"Apple M5 Max","vendor":"Apple","kind":"apple","mem_gb":128,"bw_gbs":614,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"32c 版 36 GB／460 GB/s；MSRP 為 Mac Studio 起價。實測 119.9 tok/s；Qwen3.8-27B 31.4 tok/s。","usable_gb":100},{"id":"apple-m5-ultra","name":"Apple M5 Ultra","vendor":"Apple","kind":"apple","mem_gb":512,"bw_gbs":1228,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"MSRP 為 Mac Studio 起價（96 GB）；實測 179.1 tok/s（LLaMA-2 7B Q4_0）。","eff":0.55,"usable_gb":399},{"id":"apple-m6","name":"Apple M6","vendor":"Apple","kind":"apple","mem_gb":32,"bw_gbs":170,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"metal","tok_s_8b":null,"notes":"MSRP 為 MacBook Pro 14 起價；實測 35.7 tok/s。無 M6 Pro/Max。","usable_gb":21},{"id":"amd-ryzen-ai-max-plus-395-strix-halo-128gb","name":"AMD Ryzen AI Max+ 395 (Strix Halo, 128GB)","vendor":"AMD","kind":"apu","mem_gb":128,"bw_gbs":256,"tflops":null,"tdp_w":null,"street_usd":3449,"backend":"rocm","tok_s_8b":null,"notes":"實測頻寬約 215 GB/s；Windows 上 GPU 最多分到約 96 GB。價格為 Framework Desktop 128GB：首發 US$1,999 -> 現價 US$3,449。Vulkan 實測 51.8 tok/s（LLaMA-2 7B Q4_0）；Llama 70B 4.97 tok/s。","eff":0.78,"usable_gb":96},{"id":"amd-ryzen-ai-max-plus-pro-495-gorgon-halo-192gb","name":"AMD Ryzen AI Max+ PRO 495 (Gorgon Halo, 192GB)","vendor":"AMD","kind":"apu","mem_gb":192,"bw_gbs":273,"tflops":null,"tdp_w":null,"street_usd":6799,"backend":"rocm","tok_s_8b":null,"notes":"報導可分約 160 GB 當顯存；價格為 Framework Desktop 起價。","eff":0.78,"usable_gb":160},{"id":"nvidia-dgx-spark-gb10","name":"NVIDIA DGX Spark (GB10)","vendor":"NVIDIA","kind":"apu","mem_gb":128,"bw_gbs":273,"tflops":null,"tdp_w":140,"street_usd":6950,"backend":"cuda","tok_s_8b":null,"notes":"價格：首發 US$3,999 -> 2026-02 US$4,699 -> 128GB 現價 US$6,950；64GB OEM 版 US$4,999。實測 57.2 tok/s（LLaMA-2 7B Q4_0）、Qwen3.8-27B 12.2 tok/s。","eff":0.78,"usable_gb":115},{"id":"geforce-rtx-4060-laptop","name":"GeForce RTX 4060 Laptop","vendor":"NVIDIA","kind":"laptop","mem_gb":8,"bw_gbs":256,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"TGP 依機種而異；Vulkan 實測 59.5 tok/s（LLaMA-2 7B Q4_0）。"},{"id":"geforce-rtx-4070-laptop","name":"GeForce RTX 4070 Laptop","vendor":"NVIDIA","kind":"laptop","mem_gb":8,"bw_gbs":256,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"顯存規格同 4060 Laptop。"},{"id":"geforce-rtx-4090-laptop","name":"GeForce RTX 4090 Laptop","vendor":"NVIDIA","kind":"laptop","mem_gb":16,"bw_gbs":576,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"4080 Laptop 為 12 GB／432 GB/s。"},{"id":"geforce-rtx-5090-laptop","name":"GeForce RTX 5090 Laptop","vendor":"NVIDIA","kind":"laptop","mem_gb":24,"bw_gbs":896,"tflops":52.9,"tdp_w":null,"street_usd":null,"backend":"cuda","tok_s_8b":null,"notes":"FP32 31.8-52.9 TFLOPS 依 TGP；5080 Laptop 16 GB／896、5070 Ti Laptop 12 GB／672。"},{"id":"cpu-only-ddr4-3200-dual-channel","name":"CPU only - DDR4-3200 dual-channel","vendor":"Generic","kind":"cpu","mem_gb":64,"bw_gbs":51.2,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"cpu","tok_s_8b":null,"notes":"頻寬為理論值（實際約 70-85%）；mem 為常見主機板上限。","usable_gb":52},{"id":"cpu-only-ddr5-5600-dual-channel","name":"CPU only - DDR5-5600 dual-channel","vendor":"Generic","kind":"cpu","mem_gb":128,"bw_gbs":89.6,"tflops":null,"tdp_w":null,"street_usd":null,"backend":"cpu","tok_s_8b":null,"notes":"理論值；DDR5-6400 為 102.4 GB/s。4 條 DIMM 常降速。實測 Ryzen AI 5 340 跑 14B Q4（9 GB）5.83 tok/s。影片：生影片至少 32 GB 系統記憶體、建議 64 GB。","usable_gb":110}],"models":[{"id":"qwen3-5-0-8b","name":"Qwen3.5-0.8B","hf_repo":"Qwen/Qwen3.5-0.8B","org":"Qwen","cat":"chat","mods":["text","image"],"p_total":0.87,"p_active":0.87,"arch":"dense","sizes":{"Q4_K_M":0.53,"Q8_0":0.81,"BF16":1.52,"mmproj":0.21},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-02-28","dl":1771266,"use":"最小的 Qwen：改錯字、短改寫，手機級 CPU 也能跑","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"qwen3-5-2b","name":"Qwen3.5-2B","hf_repo":"Qwen/Qwen3.5-2B","org":"Qwen","cat":"chat","mods":["text","image"],"p_total":2.27,"p_active":2.27,"arch":"dense","sizes":{"Q4_K_M":1.28,"Q8_0":2.01,"BF16":3.78,"mmproj":0.67},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-02-28","dl":2117142,"use":"種子 2 GB 卡首選：校稿、整理句子","perf":"","notes":"種子 1.3 GB -> 實際 1.28 GB。","seed":true,"est":[],"qsrc":{}},{"id":"smollm3-3b","name":"SmolLM3-3B","hf_repo":"HuggingFaceTB/SmolLM3-3B","org":"HuggingFaceTB","cat":"chat","mods":["text"],"p_total":3.08,"p_active":3.08,"arch":"dense","sizes":{"Q4_K_M":1.92,"Q8_0":3.28,"BF16":6.16},"ctx_k":64,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-07-08","dl":170210,"use":"資料與訓練配方全公開的小模型，可切換思考模式","perf":"","notes":"","seed":false,"est":[],"qsrc":{"BF16":"F16"}},{"id":"granite-4-2-3b","name":"Granite 4.2 3B","hf_repo":"ibm-granite/granite-4.2-3b","org":"IBM","cat":"chat","mods":["text"],"p_total":3.66,"p_active":3.66,"arch":"dense","sizes":{"Q4_K_M":2.24,"Q8_0":3.89,"BF16":7.32},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-08-12","dl":353337,"use":"企業向小模型：工具呼叫、RAG","perf":"","notes":"參數取自 GGUF metadata；下載數為官方 GGUF repo；發布日取 GGUF repo 建立日。","seed":false,"est":[],"qsrc":{}},{"id":"phi-4-mini-instruct","name":"Phi-4-mini-instruct","hf_repo":"microsoft/Phi-4-mini-instruct","org":"Microsoft","cat":"chat","mods":["text"],"p_total":3.84,"p_active":3.84,"arch":"dense","sizes":{"Q4_K_M":2.49,"Q8_0":4.08,"BF16":7.68},"ctx_k":131,"lic":"mit","commercial":"yes","gated":false,"released":"2025-02-19","dl":302128,"use":"數學、推理型小模型","perf":"","notes":"HF 上沒有 Phi-5。","seed":false,"est":[],"qsrc":{}},{"id":"gemma-4-e2b","name":"Gemma 4 E2B","hf_repo":"google/gemma-4-E2B-it","org":"Google","cat":"vision","mods":["text","image","audio"],"p_total":5.12,"p_active":2.0,"arch":"dense","sizes":{"Q4_K_M":3.11,"Q8_0":5.05,"BF16":9.31,"mmproj":0.99},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-03-02","dl":2478822,"use":"裝置端多模態（看圖、聽聲音），手機與舊筆電","perf":"","notes":"5.12B 含 per-layer embedding 與編碼器；有效 2B 取自名稱。","seed":false,"est":["p_active"],"qsrc":{}},{"id":"qwen3-5-4b","name":"Qwen3.5-4B","hf_repo":"Qwen/Qwen3.5-4B","org":"Qwen","cat":"chat","mods":["text","image"],"p_total":4.66,"p_active":4.66,"arch":"dense","sizes":{"Q4_K_M":2.74,"Q8_0":4.48,"BF16":8.42,"mmproj":0.68},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-02-27","dl":3492499,"use":"種子 4-6 GB 卡首選：聊天、摘要","perf":"","notes":"種子 2.7 GB -> 實際 2.74 GB。","seed":true,"est":[],"qsrc":{}},{"id":"gemma-4-e4b","name":"Gemma 4 E4B","hf_repo":"google/gemma-4-E4B-it","org":"Google","cat":"vision","mods":["text","image","audio"],"p_total":8.0,"p_active":4.0,"arch":"dense","sizes":{"Q4_K_M":4.98,"Q8_0":8.19,"BF16":15.05,"mmproj":0.99},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-03-02","dl":3322778,"use":"種子學生／筆電首選：能看圖、聽聲音","perf":"","notes":"safetensors 總數 8.0B（本階段已複查）；有效 4B 取自名稱。NVIDIA Nemotron-3.5-Bolt-E4B 為同架構衍生（OpenMDW）。","seed":true,"est":["p_active"],"qsrc":{}},{"id":"olmo-3-7b-instruct","name":"Olmo 3 7B Instruct","hf_repo":"allenai/Olmo-3-7B-Instruct","org":"Allen AI","cat":"chat","mods":["text"],"p_total":7.3,"p_active":7.3,"arch":"dense","sizes":{"Q4_K_M":4.47,"Q8_0":7.76,"BF16":14.6},"ctx_k":64,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-11-19","dl":92063,"use":"權重、資料、程式碼全公開","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"granite-4-2-8b","name":"Granite 4.2 8B","hf_repo":"ibm-granite/granite-4.2-8b","org":"IBM","cat":"chat","mods":["text"],"p_total":8.79,"p_active":8.79,"arch":"dense","sizes":{"Q4_K_M":5.35,"Q8_0":9.35,"BF16":17.59},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-08-07","dl":74780,"use":"商務文件、工具呼叫、RAG；官方 GGUF","perf":"","notes":"另有 30B dense（Q4_K_M 17.72 GB）。官方 GGUF repo 下載 370,433。","seed":false,"est":[],"qsrc":{}},{"id":"ministral-3-8b-instruct-2512","name":"Ministral 3 8B Instruct 2512","hf_repo":"mistralai/Ministral-3-8B-Instruct-2512","org":"Mistral AI","cat":"vision","mods":["text","image"],"p_total":8.49,"p_active":8.49,"arch":"dense","sizes":{"Q4_K_M":5.2,"Q8_0":9.03,"BF16":16.99,"mmproj":0.86},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-10-31","dl":56935,"use":"歐洲小模型，可看圖","perf":"","notes":"14B 版 Q4_K_M 8.24 GB。","seed":false,"est":[],"qsrc":{}},{"id":"qwen3-5-9b","name":"Qwen3.5-9B","hf_repo":"Qwen/Qwen3.5-9B","org":"Qwen","cat":"vision","mods":["text","image"],"p_total":9.65,"p_active":9.65,"arch":"dense","sizes":{"IQ4_XS":5.17,"Q4_K_M":5.68,"Q8_0":9.53,"BF16":17.92,"mmproj":0.92},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-02-27","dl":3814413,"use":"種子 8 GB 卡／16 GB 筆電首選：聊天、整理文字、看圖","perf":"種子 GPU 表的 tok/s 是 Qwen3-8B 4-bit 16K 的代理值；9.65B 預估再慢約 10%。","notes":"種子 5.7 GB／mmproj 0.92 -> 已驗證。","seed":true,"est":[],"qsrc":{},"kv_k":0.03125},{"id":"gemma-4-12b","name":"Gemma 4 12B","hf_repo":"google/gemma-4-12B-it","org":"Google","cat":"vision","mods":["text","image"],"p_total":11.96,"p_active":11.96,"arch":"dense","sizes":{"Q4_K_M":7.12,"Q8_0":12.67,"BF16":23.83,"mmproj":0.18},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-05-23","dl":1417837,"use":"種子 12 GB 卡首選：聊天、看圖","perf":"","notes":"種子 7.1 GB／mmproj 0.18 -> 已驗證。","seed":true,"est":["kv_kib"],"qsrc":{},"kv_k":0.01172},{"id":"phi-4-14b","name":"Phi-4 14B","hf_repo":"microsoft/phi-4","org":"Microsoft","cat":"reasoning","mods":["text"],"p_total":14.66,"p_active":14.66,"arch":"dense","sizes":{"Q4_K_M":9.05,"Q8_0":15.58},"ctx_k":16,"lic":"mit","commercial":"yes","gated":false,"released":"2024-12-11","dl":250424,"use":"STEM／數學推理，上下文只有 16K","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"deepseek-r1-distill-qwen-14b","name":"DeepSeek-R1-Distill-Qwen-14B","hf_repo":"deepseek-ai/DeepSeek-R1-Distill-Qwen-14B","org":"DeepSeek","cat":"reasoning","mods":["text"],"p_total":14.77,"p_active":14.77,"arch":"dense","sizes":{"Q4_K_M":8.99,"Q8_0":15.7,"BF16":29.55},"ctx_k":131,"lic":"mit","commercial":"yes","gated":false,"released":"2025-01-20","dl":52067,"use":"經典蒸餾思考鏈模型","perf":"","notes":"HF 上很多「DeepSeek-V4 蒸餾」其實是社群微調的 Qwen3.5-9B，影片提醒別當成 DeepSeek 旗艦。","seed":false,"est":[],"qsrc":{"BF16":"F16"}},{"id":"gpt-oss-20b","name":"gpt-oss-20b","hf_repo":"openai/gpt-oss-20b","org":"OpenAI","cat":"reasoning","mods":["text"],"p_total":20.9,"p_active":3.6,"arch":"moe","sizes":{"Q4_K_M":11.62,"Q8_0":12.11,"BF16":13.79},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-08-04","dl":5375563,"use":"種子 16 GB 卡首選：聊天、推理、寫程式、工具呼叫","perf":"tg128（llama.cpp）：3090 161.8、4090 222、5060 Ti 111.5、5070 Ti 189.5、5090 282.5 tok/s；3060 12GB 部分 expert 放 RAM 64-67 tok/s @16K。","notes":"原生 MXFP4，各量化都在 11.5-13.8 GB。","seed":true,"est":[],"qsrc":{"BF16":"F16"},"kv_k":0.02344},{"id":"mistral-small-3-2-24b-instruct-2506","name":"Mistral Small 3.2 24B Instruct 2506","hf_repo":"mistralai/Mistral-Small-3.2-24B-Instruct-2506","org":"Mistral AI","cat":"vision","mods":["text","image"],"p_total":23.57,"p_active":23.57,"arch":"dense","sizes":{"Q4_K_M":14.33,"Q8_0":25.05,"BF16":47.15,"mmproj":0.88},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-06-19","dl":84693,"use":"16-24 GB 的穩健全能 dense 模型，可看圖、函式呼叫","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"magistral-small-2509","name":"Magistral Small 2509","hf_repo":"mistralai/Magistral-Small-2509","org":"Mistral AI","cat":"reasoning","mods":["text","image"],"p_total":23.57,"p_active":23.57,"arch":"dense","sizes":{"Q4_K_M":14.33,"Q8_0":25.05,"BF16":47.15,"mmproj":0.88},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-09-12","dl":24099,"use":"Mistral 的思考型 24B","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"devstral-small-2-24b-2512","name":"Devstral Small 2 24B 2512","hf_repo":"mistralai/Devstral-Small-2-24B-Instruct-2512","org":"Mistral AI","cat":"coder","mods":["text","image"],"p_total":24.01,"p_active":24.01,"arch":"dense","sizes":{"Q4_K_M":14.33,"Q8_0":25.06,"BF16":47.15},"ctx_k":393,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-11-28","dl":32785,"use":"單張 24 GB 卡跑 agentic 寫程式","perf":"","notes":"原 repo 為 apache-2.0；unsloth GGUF 標 other，以原 repo 為準。","seed":false,"est":[],"qsrc":{}},{"id":"gemma-4-26b-a4b","name":"Gemma 4 26B-A4B","hf_repo":"google/gemma-4-26B-A4B-it","org":"Google","cat":"vision","mods":["text","image"],"p_total":25.8,"p_active":4.0,"arch":"moe","sizes":{"Q4_K_M":16.95,"Q8_0":26.86,"BF16":50.51,"mmproj":1.19},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-03-11","dl":3041453,"use":"快速 MoE（約 4B 活躍），部分卸載到 CPU 也順","perf":"","notes":"活躍 4B 取自名稱。unsloth GGUF 下載 6,185,830。","seed":false,"est":["p_active"],"qsrc":{"Q4_K_M":"UD-Q4_K_M"}},{"id":"qwen3-8-27b","name":"Qwen3.8-27B","hf_repo":"Qwen/Qwen3.8-27B","org":"Qwen","cat":"vision","mods":["text","image"],"p_total":27.78,"p_active":27.78,"arch":"dense","sizes":{"IQ4_XS":14.35,"Q4_K_M":16.56,"Q8_0":29.05,"BF16":54.66,"mmproj":0.93},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-08-05","dl":3506486,"use":"種子 24 GB 卡首選：聊天、讀長文件、看圖","perf":"Q4_K_S @4K：3090 40.3、4090 46.2、5090 74.8、M5 Max 31.4、DGX Spark 12.2 tok/s；4090 @64K 38.4。3090 + MTP 66.4 tok/s。","notes":"種子 16.6 GB／mmproj 0.93 已驗證；種子原檔 55.6 GB 是參數 x2 的估算，與 BF16 GGUF 54.66 相符。原生 262K，可延伸至 1M。","seed":true,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_M"},"kv_k":0.0625},{"id":"gemma-4-31b","name":"Gemma 4 31B","hf_repo":"google/gemma-4-31B-it","org":"Google","cat":"vision","mods":["text","image"],"p_total":31.27,"p_active":31.27,"arch":"dense","sizes":{"Q4_K_M":18.32,"Q8_0":32.64,"BF16":61.41,"mmproj":1.2},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-03-11","dl":5013511,"use":"最大的 Gemma 4；種子列為值得長期保存的原檔（62.6 GB）","perf":"","notes":"","seed":true,"est":[],"qsrc":{}},{"id":"qwen3-coder-30b-a3b-instruct","name":"Qwen3-Coder-30B-A3B-Instruct","hf_repo":"Qwen/Qwen3-Coder-30B-A3B-Instruct","org":"Qwen","cat":"coder","mods":["text"],"p_total":30.53,"p_active":3.3,"arch":"moe","sizes":{"Q4_K_M":18.56,"Q8_0":32.48,"BF16":61.1},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-07-31","dl":1572344,"use":"種子寫程式第二選：快速 MoE coder","perf":"","notes":"種子 18.6 GB -> 實際 18.56。","seed":true,"est":["p_active"],"qsrc":{},"kv_k":0.09375},{"id":"glm-4-7-flash","name":"GLM-4.7-Flash","hf_repo":"zai-org/GLM-4.7-Flash","org":"Z.ai","cat":"coder","mods":["text"],"p_total":31.22,"p_active":3.0,"arch":"moe","sizes":{"Q4_K_M":18.31,"Q8_0":31.84,"BF16":59.91},"ctx_k":203,"lic":"mit","commercial":"yes","gated":false,"released":"2026-01-19","dl":652653,"use":"30B 級寫程式與 agent 任務","perf":"","notes":"","seed":false,"est":[],"qsrc":{}},{"id":"nemotron-3-5-lightning-30b-a3b","name":"Nemotron 3.5 Lightning 30B-A3B","hf_repo":"nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4","org":"NVIDIA","cat":"reasoning","mods":["text"],"p_total":30.0,"p_active":3.0,"arch":"moe","sizes":{"Q4_K_M":18.9,"Q8_0":33.59,"BF16":63.18},"ctx_k":262,"lic":"openmdw-1-1","commercial":"yes","gated":false,"released":"2026-08-04","dl":663166,"use":"Mamba-2 + MoE 混合，長上下文推理快","perf":"","notes":"README 為 30B/3B；HF safetensors 計數 32.9B（含量化 scale 等）。ggml-org GGUF 只有 Q4_0／Q8_0／BF16。","seed":false,"est":[],"qsrc":{"Q4_K_M":"Q4_0"}},{"id":"kat-coder-v2-5-dev","name":"KAT-Coder V2.5 Dev","hf_repo":"Kwaipilot/KAT-Coder-V2.5-Dev","org":"Kwaipilot","cat":"coder","mods":["text"],"p_total":34.66,"p_active":3.0,"arch":"moe","sizes":{"Q4_K_M":21.39,"Q8_0":36.91,"BF16":69.38},"ctx_k":262,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-07-23","dl":118925,"use":"種子寫程式第三選：agentic coding 微調","perf":"基底 Qwen3.6-35B-A3B 在單張 4090 約 120 tok/s（部落格）。","notes":"基底為 Qwen3.6-35B-A3B，活躍約 3B 取自基底名稱。","seed":true,"est":["p_active"],"qsrc":{}},{"id":"qwen4-35b-a3b","name":"Qwen4-35B-A3B","hf_repo":"Qwen/Qwen4-35B-A3B","org":"Qwen","cat":"vision","mods":["text","image"],"p_total":56.82,"p_active":3.0,"arch":"moe","sizes":{"IQ4_XS":32.04,"Q4_K_M":35.18,"Q8_0":62.43,"BF16":116.57,"Q2_K":27.68,"IQ1_S":21.27,"mmproj":0.9},"ctx_k":1049,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-12-03","dl":403520,"use":"本集首選：聊天、看圖、寫程式；HF 熱門第一，3B 活躍所以很快","perf":"單張 4090 llama.cpp 158 tok/s（MTP 178）；Ollama 預設溢出到 RAM 只有 21；B200 167、5090 約 169-175（Unsloth）；M5 Max MLX 75。Unsloth --moe-cache：24 GB 卡 131-138、16 GB 127、8 GB 95 tok/s。wccftech 的 5090 710 tok/s 為廠商標題，未採用。","notes":"名稱 35B，但檔案有 56.8B（35B + 20B n-gram engram + 2B MTP），記憶體要看檔案大小。UD-Q4_K_M = 主檔 23.66 + engram 11.52 GB；engram 可留在 SSD（種子說「一部分留在硬碟」）。unsloth 沒有一般 Q4_K_M。unsloth GGUF 30 天下載 36,286,946。","seed":true,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_M","Q2_K":"UD-Q2_K_XL","IQ1_S":"UD-IQ1_S"},"res":{"Q4_K_M":23.66},"kv_k":0.01953},{"id":"hermes-4-3-36b","name":"Hermes 4.3 36B","hf_repo":"NousResearch/Hermes-4.3-36B","org":"Nous Research","cat":"chat","mods":["text"],"p_total":36.15,"p_active":36.15,"arch":"dense","sizes":{"Q4_K_M":21.76,"Q8_0":38.42},"ctx_k":524,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-11-17","dl":3865,"use":"可調性高、少拒答的通用助理，512K 上下文","perf":"","notes":"基底 ByteDance Seed-OSS-36B。","seed":false,"est":[],"qsrc":{}},{"id":"llama-3-3-70b-instruct","name":"Llama 3.3 70B Instruct","hf_repo":"meta-llama/Llama-3.3-70B-Instruct","org":"Meta","cat":"chat","mods":["text"],"p_total":70.55,"p_active":70.55,"arch":"dense","sizes":{"IQ4_XS":37.9,"Q4_K_M":42.52,"Q8_0":74.98,"BF16":141.12},"ctx_k":131,"lic":"llama3x","commercial":"conditional","gated":true,"released":"2024-11-26","dl":362888,"use":"成熟的 dense 70B，微調生態龐大","perf":"4090 + Ryzen 9 7900X 部分卸載 3.10 tok/s；M3 Ultra 14.1；Strix Halo 4.97（Ollama）。","notes":"meta-llama 需人工核准，社群 GGUF 不需。","seed":false,"est":[],"qsrc":{"BF16":"F16"},"kv_k":0.3125},{"id":"mistral-5-nano-preview-nemochonk-nano-95b-a7b","name":"Mistral 5 Nano Preview (NemoChonk-Nano-95B-A7B)","hf_repo":"mistralai/NemoChonk-Nano-95B-A7B-Preview","org":"Mistral AI","cat":"vision","mods":["text","image"],"p_total":95.2,"p_active":6.7,"arch":"moe","sizes":{"Q4_K_M":53.38},"ctx_k":1049,"lic":"mistral-5-ecosystem-open-weight","commercial":"conditional","gated":false,"released":"2026-12-16","dl":6081,"use":"三天前剛發布的預覽版大型 MoE，活躍僅 6.7B，1M 上下文","perf":"","notes":"目前只有 ggml-org 的 MXFP4 GGUF；原生權重即 MXFP4（63.3 GB）。","seed":false,"est":[],"qsrc":{"Q4_K_M":"MXFP4"}},{"id":"llama-4-scout-17b-16e-instruct","name":"Llama 4 Scout 17B-16E Instruct","hf_repo":"meta-llama/Llama-4-Scout-17B-16E-Instruct","org":"Meta","cat":"vision","mods":["text","image"],"p_total":108.64,"p_active":17.0,"arch":"moe","sizes":{"IQ4_XS":57.65,"Q4_K_M":65.36,"Q8_0":114.53,"BF16":215.56,"Q2_K":42.38,"mmproj":1.75},"ctx_k":10486,"lic":"llama4","commercial":"conditional","gated":true,"released":"2025-04-02","dl":99019,"use":"10M token 上下文、多模態","perf":"","notes":"需核准；HF 上沒有 Llama 5。","seed":false,"est":[],"qsrc":{"Q2_K":"UD-Q2_K_XL"}},{"id":"gpt-oss-120b","name":"gpt-oss-120b","hf_repo":"openai/gpt-oss-120b","org":"OpenAI","cat":"reasoning","mods":["text"],"p_total":116.83,"p_active":5.1,"arch":"moe","sizes":{"Q4_K_M":62.77,"Q8_0":63.39,"BF16":65.37},"ctx_k":131,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-08-04","dl":1722961,"use":"強推理與工具呼叫；一張 80-96 GB 卡或 64-128 GB 統一記憶體機","perf":"RTX PRO 6000 196 tok/s；M2 Ultra 79.7；Strix Halo 41.5；5090 + --n-cpu-moe 21 約 30 tok/s。","notes":"原生 MXFP4，各量化 62.6-65.4 GB。","seed":false,"est":[],"qsrc":{"BF16":"F16"}},{"id":"mistral-small-4-119b-2603","name":"Mistral Small 4 119B 2603","hf_repo":"mistralai/Mistral-Small-4-119B-2603","org":"Mistral AI","cat":"vision","mods":["text","image"],"p_total":119.4,"p_active":6.5,"arch":"moe","sizes":{"IQ4_XS":58.13,"Q4_K_M":73.76,"Q8_0":126.47,"BF16":237.99,"Q2_K":40.2,"mmproj":0.87},"ctx_k":1049,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-01-23","dl":45674,"use":"Apache 2.0 的大型 MoE（128 專家、4 活躍），1M 上下文","perf":"","notes":"","seed":false,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_M","Q2_K":"UD-Q2_K_XL"}},{"id":"nemotron-3-5-super-vl-120b-a12b","name":"Nemotron 3.5 Super VL 120B-A12B","hf_repo":"nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16","org":"NVIDIA","cat":"vision","mods":["text","image"],"p_total":120.0,"p_active":12.0,"arch":"moe","sizes":{"Q4_K_M":86.91,"Q8_0":131.61,"Q2_K":57.79,"mmproj":1.73},"ctx_k":1049,"lic":"openmdw-1-1","commercial":"yes","gated":false,"released":"2026-10-12","dl":77570,"use":"視覺語言推理 MoE，1M 上下文","perf":"","notes":"本階段複查：原 repo 建立日 2026-10-12、下載 77,570（研究線用的是 GGUF repo 數字）。unsloth 無 Q4_K_M，最接近 UD-Q4_K_XL。","seed":false,"est":[],"qsrc":{"Q4_K_M":"UD-Q4_K_XL","Q2_K":"UD-Q2_K_XL"}},{"id":"devstral-2-123b-2512","name":"Devstral 2 123B 2512","hf_repo":"mistralai/Devstral-2-123B-Instruct-2512","org":"Mistral AI","cat":"coder","mods":["text"],"p_total":125.03,"p_active":125.03,"arch":"dense","sizes":{"IQ4_XS":67.12,"Q4_K_M":74.9,"Q8_0":132.85,"BF16":250.06},"ctx_k":262,"lic":"mistral-modified-mit","commercial":"conditional","gated":false,"released":"2025-11-28","dl":9986,"use":"大型 dense agentic coder","perf":"","notes":"本階段已讀 LICENSE 原文：公司上月營收破 2,000 萬美元就不得使用。","seed":false,"est":[],"qsrc":{}},{"id":"qwen3-8-flash-next","name":"Qwen3.8-Flash-Next","hf_repo":"Qwen/Qwen3.8-Flash-Next","org":"Qwen","cat":"vision","mods":["text","image"],"p_total":180.0,"p_active":6.0,"arch":"moe","sizes":{"IQ4_XS":93.67,"Q4_K_M":111.33,"Q8_0":188.23,"BF16":354.03,"Q2_K":79.58,"mmproj":0.91},"ctx_k":262,"lic":"qwen-community-1-0","commercial":"conditional","gated":false,"released":"2026-08-24","dl":295126,"use":"種子多卡首選：96 GB（4x 4090）用 IQ4_XS、128 GB（4x 5090）用 Q4_K_XL","perf":"影片：4x 3090（96 GB）IQ4_XS 聊天 40-49 tok/s。","notes":"影片說 125B；檔案有 180B（125B + 51B n-gram + 4B MTP）。種子 93.7／111 GB 已驗證。GGUF repo 下載 9,045,536。","seed":true,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_XL","Q2_K":"UD-Q2_K_XL"}},{"id":"minimax-m2-7","name":"MiniMax-M2.7","hf_repo":"MiniMaxAI/MiniMax-M2.7","org":"MiniMax","cat":"coder","mods":["text"],"p_total":228.69,"p_active":10.0,"arch":"moe","sizes":{"IQ4_XS":108.41,"Q4_K_M":140.17,"Q8_0":243.14,"BF16":457.49,"Q2_K":75.28},"ctx_k":197,"lic":"minimax-m2-7-nc","commercial":"no","gated":false,"released":"2026-04-09","dl":103076,"use":"128-192 GB 環境的 agentic coding MoE","perf":"","notes":"影片的授權變更案例：商用須先取得書面授權（GGUF repo 標 modified-mit，以原 repo LICENSE 為準）。活躍 10B 取自 M2 README。","seed":true,"est":["p_active"],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_M","Q2_K":"UD-Q2_K_XL"}},{"id":"glm-5-3-flash","name":"GLM-5.3-Flash","hf_repo":"zai-org/GLM-5.3-Flash","org":"Z.ai","cat":"vision","mods":["text","image"],"p_total":321.32,"p_active":18.0,"arch":"moe","sizes":{"IQ4_XS":156.82,"Q4_K_M":199.71,"Q8_0":340.98,"BF16":641.64,"IQ1_S":93.09,"mmproj":1.16},"ctx_k":1049,"lic":"mit","commercial":"yes","gated":false,"released":"2026-08-25","dl":3665375,"use":"種子 144-192 GB（6x 4090／6x 5090）首選；首個原生多模態 GLM-5","perf":"影片：六卡沒有公開實測，只照檔案大小估。","notes":"種子 120／157 GB 已驗證。","seed":true,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_XL","IQ1_S":"UD-IQ1_S"}},{"id":"minimax-m3-1-flash","name":"MiniMax-M3.1-Flash","hf_repo":"MiniMaxAI/MiniMax-M3.1-Flash","org":"MiniMax","cat":"vision","mods":["text","image"],"p_total":428.0,"p_active":23.0,"arch":"moe","sizes":{"Q4_K_M":249.4,"Q2_K":143.91,"IQ2_XXS":134.95,"mmproj":1.74},"ctx_k":1049,"lic":"minimax-community","commercial":"conditional","gated":false,"released":"2026-10-17","dl":139642,"use":"原生多模態 MoE，1M 上下文","perf":"","notes":"README 約 428B/23B；HF safetensors 計數 220B 是低位元打包後的數字。沒有 Q8／BF16 GGUF。","seed":false,"est":[],"qsrc":{"Q4_K_M":"UD-Q4_K_XL","Q2_K":"UD-Q2_K_XL","IQ2_XXS":"UD-IQ2_XXS"}},{"id":"deepseek-v4-1-flash-1214","name":"DeepSeek-V4.1-Flash-1214","hf_repo":"deepseek-ai/DeepSeek-V4.1-Flash-1214","org":"DeepSeek","cat":"reasoning","mods":["text","image"],"p_total":763.2,"p_active":16.0,"arch":"moe","sizes":{"Q4_K_M":506.85,"Q8_0":522.5,"BF16":707.35,"Q2_K":334.79,"IQ2_XXS":300.48,"IQ1_S":232.98},"ctx_k":1049,"lic":"mit","commercial":"yes","gated":false,"released":"2026-12-12","dl":90338,"use":"前沿級開放模型，1M 上下文，KV cache 極小","perf":"M3 Ultra 512GB 約 20 tok/s（社群 MLX）；wccftech「5090 27 tok/s」為標題未驗證。","notes":"種子原檔 510 GB、最小量化 233 GB 已驗證。檔案含 552B 主幹 + 196B Engram 記憶；解碼活躍 16B。原生低位元，BF16 GGUF 比參數 x2 小。KV 約 890 bytes/token。","seed":true,"est":[],"qsrc":{"Q4_K_M":"UD-Q4_K_XL","Q2_K":"UD-Q2_K_XL","IQ2_XXS":"UD-IQ2_XXS","IQ1_S":"UD-IQ1_S"},"kv_k":0.00085},{"id":"glm-5-3","name":"GLM-5.3","hf_repo":"zai-org/GLM-5.3","org":"Z.ai","cat":"coder","mods":["text"],"p_total":753.33,"p_active":40.0,"arch":"moe","sizes":{"IQ4_XS":365.31,"Q4_K_M":467.29,"Q8_0":801.36,"BF16":1507.99,"Q2_K":253.88,"IQ1_S":216.72},"ctx_k":1049,"lic":"glm-5-3","commercial":"yes","gated":false,"released":"2026-08-25","dl":647679,"use":"README 稱寫程式最強的開放權重模型","perf":"","notes":"活躍 40B 取自 GLM-5 README（估）。授權只限制營收破 100 億美元的 MaaS。","seed":false,"est":["p_active"],"qsrc":{"IQ4_XS":"UD-IQ4_XS","Q4_K_M":"UD-Q4_K_XL","Q2_K":"UD-Q2_K_XL","IQ1_S":"UD-IQ1_S"}},{"id":"mistral-large-4-1t-a52b","name":"Mistral Large 4 1T-A52B","hf_repo":"mistralai/Mistral-Large-4-1T-A52B","org":"Mistral AI","cat":"vision","mods":["text","image"],"p_total":1049.0,"p_active":52.0,"arch":"moe","sizes":{"Q4_K_M":604.79,"Q8_0":1117.4,"BF16":2103.08,"IQ2_XXS":302.47,"IQ1_S":233.01,"mmproj":3.44},"ctx_k":1049,"lic":"mistral-ecosystem-open-weight","commercial":"conditional","gated":false,"released":"2026-09-30","dl":639223,"use":"1T 級多模態 MoE","perf":"","notes":"參數取自 GGUF metadata；README 約 1T/49B（含 embedding 52B）。","seed":false,"est":[],"qsrc":{"Q4_K_M":"UD-Q4_K_XL","IQ2_XXS":"UD-IQ2_XXS","IQ1_S":"UD-IQ1_S"}},{"id":"kimi-k3-1-pro","name":"Kimi K3.1 Pro","hf_repo":"moonshotai/Kimi-K3.1-Pro","org":"Moonshot AI","cat":"reasoning","mods":["text","image"],"p_total":2780.0,"p_active":104.0,"arch":"moe","sizes":{"IQ2_XXS":709.88,"IQ1_S":592.68},"ctx_k":1049,"lic":"kimi-k3","commercial":"conditional","gated":false,"released":"2026-11-02","dl":177173,"use":"種子中評測分數最高；一般人跑不動，適合存原檔","perf":"","notes":"種子原檔 1,561 GB 已驗證（原生 MXFP4）。沒有 unsloth GGUF，只有社群 IQ1_S／IQ2_XXS。授權不是 modified MIT。","seed":true,"est":[],"qsrc":{}},{"id":"qwen3-8-2-4t-a95b","name":"Qwen3.8-2.4T-A95B","hf_repo":"Qwen/Qwen3.8-2.4T-A95B","org":"Qwen","cat":"chat","mods":["text"],"p_total":2446.0,"p_active":95.0,"arch":"moe","sizes":{"IQ4_XS":1310.88,"Q8_0":2600.25,"BF16":4893.17,"IQ2_XXS":656.57,"IQ1_S":508.39},"ctx_k":262,"lic":"qwen3-8-max","commercial":"conditional","gated":false,"released":"2026-08-08","dl":26196,"use":"Qwen3.8-Max 的開放權重，目前最大的開放模型","perf":"","notes":"連 IQ1_S 都要 512 GB 以上機器，當典藏品。","seed":false,"est":[],"qsrc":{"IQ4_XS":"UD-IQ4_XS","IQ2_XXS":"UD-IQ2_XXS","IQ1_S":"UD-IQ1_S"}},{"id":"z-image-turbo","name":"Z-Image-Turbo","hf_repo":"Tongyi-MAI/Z-Image-Turbo","org":"Tongyi-MAI","cat":"image","mods":["text","image-out"],"p_total":6.15,"p_active":6.15,"arch":"dense","sizes":{"set_bf16":20.69,"set_int8":12.17,"set_nvfp4":8.33,"dit_Q4_K_M":3.85},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-11-25","dl":842907,"use":"種子商用安全生圖第一名：快、寫實、中英文字","perf":"官方：H800 不到 1 秒。部落格：4090 約 2.3 秒／1024 圖（8 步）、3060 12GB 14-20 秒、6GB GGUF 40-70 秒。","notes":"種子 20.7 GB 整組已驗證。官方卡：16 GB 消費卡可順跑。Comfy-Org 重包 30 天下載 16.4M。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":2.3,"t_unit":"img","vram_min":6,"vram_rec":12},{"id":"qwen-image-2-1","name":"Qwen-Image 2.1","hf_repo":"Qwen/Qwen-Image-2.1","org":"Qwen","cat":"image","mods":["text","image","image-out"],"p_total":7.12,"p_active":7.12,"arch":"dense","sizes":{"set_bf16":32.44,"set_int8":17.29,"set_int8_w4a8te":14.25,"dit_Q4_K_M":4.2},"ctx_k":null,"lic":"qwen-research","commercial":"no","gated":false,"released":"2026-09-14","dl":340445,"use":"種子畫質第一、文字渲染與編輯強；但只限研究，不能接案","perf":"DGX Spark 54 秒／1024 圖 40 步；4090 約 5.6-26.7 秒（依加速）；3080 Ti 約 34 秒（社群）。","notes":"種子 32.4 GB 已驗證；文本編碼器為 Qwen3-VL-8B。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":7.5,"t_unit":"img","vram_min":8,"vram_rec":16},{"id":"flux-3-image-klein","name":"FLUX 3 Image Klein","hf_repo":"black-forest-labs/flux-3-image-klein","org":"Black Forest Labs","cat":"image","mods":["text","image","image-out"],"p_total":5.55,"p_active":5.55,"arch":"dense","sizes":{"set_bf16":20.32,"set_int8":11.03,"dit_nvfp4":5.28,"dit_Q4_K_M":3.67,"upsampler_bf16":18.82,"upsampler_w4a8":6.72},"ctx_k":null,"lic":"flux-kommunity","commercial":"conditional","gated":true,"released":"2026-10-13","dl":120085,"use":"小而快的 BFL 模型，可編輯圖","perf":"廠商宣稱 5090 約 4 秒、4070 不到 9 秒（二手轉述）；3060 Ti 8GB 約 20 秒（單一指南）。","notes":"種子 20.3 GB 已驗證。提示詞擴寫器（Qwen3.5-9B，18.8 GB）預設開啟，另加約 28 GB 峰值；官方 B200 峰值 25-31 GB。開擴寫器需約 32 GB 系統記憶體。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":5.1,"t_unit":"img","vram_min":8,"vram_rec":12,"ram_min":32},{"id":"minimax-h3-image","name":"MiniMax-H3-Image","hf_repo":"MiniMaxAI/MiniMax-H3-Image","org":"MiniMax","cat":"image","mods":["text","image","image-out"],"p_total":33.1,"p_active":33.1,"arch":"dense","sizes":{"seed_set":22.15,"seed_set_with_te":37.84,"dit_nvfp4":12.54,"dit_bf16_pruned":40.23},"ctx_k":null,"lic":"minimax-h3-community","commercial":"region-restricted","gated":false,"released":"2026-11-03","dl":935413,"use":"為 H3 影片做角色定妝照，33B DiT","perf":"沒有找到驗證過的消費卡時間。","notes":"種子 22.1 GB（不含與 H3 共用的文本編碼器 15.69 GB）。授權為獨立的 H3-Image 文本（2026-11-10），排除地區相同。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_unit":"img","vram_min":12,"vram_rec":24,"ram_min":64},{"id":"flux-2-dev","name":"FLUX.2 dev","hf_repo":"black-forest-labs/FLUX.2-dev","org":"Black Forest Labs","cat":"image","mods":["text","image","image-out"],"p_total":32.2,"p_active":32.2,"arch":"dense","sizes":{"set_fp8":53.83,"set_fp8_fp4te":48.08,"dit_bf16":64.45,"dit_Q4_K_M":19.96},"ctx_k":null,"lic":"flux-non-commercial","commercial":"no","gated":true,"released":"2025-11-22","dl":311112,"use":"最高階 FLUX 開放權重，多參考圖編輯","perf":"","notes":"權重非商用；文本編碼器為 Mistral Small 3（24B）。","seed":false,"est":["vram_min_gb","vram_typ_gb"],"t_unit":"img","vram_min":16,"vram_rec":24,"ram_min":64},{"id":"krea-2-turbo","name":"Krea 2 Turbo","hf_repo":"krea/Krea-2-Turbo","org":"Krea","cat":"image","mods":["text","image-out"],"p_total":12.82,"p_active":12.82,"arch":"dense","sizes":{"set_bf16":35.67},"ctx_k":null,"lic":"krea-2-community","commercial":"conditional","gated":true,"released":"2026-06-18","dl":87683,"use":"美感寫實模型，8 步蒸餾","perf":"","notes":"HF 計數 12.82B（卡片寫 12B）。授權是 PDF 且需登入，未讀到，商用條件未驗證。","seed":false,"est":["vram_min_gb","vram_typ_gb"],"t_unit":"img","vram_min":12,"vram_rec":24},{"id":"stable-diffusion-xl-base-1-0","name":"Stable Diffusion XL base 1.0","hf_repo":"stabilityai/stable-diffusion-xl-base-1.0","org":"Stability AI","cat":"image","mods":["text","image-out"],"p_total":2.57,"p_active":2.57,"arch":"dense","sizes":{"ckpt_fp16":6.94},"ctx_k":null,"lic":"openrail-pp","commercial":"yes","gated":false,"released":"2023-07-25","dl":4770765,"use":"4-8 GB 卡的基準，微調生態最大","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"t_ref":4,"t_unit":"img","vram_min":4,"vram_rec":8},{"id":"ltx-2-5","name":"LTX-2.5","hf_repo":"Lightricks/LTX-2.5","org":"Lightricks","cat":"video","mods":["text","image","video-out","audio-out"],"p_total":22.0,"p_active":22.0,"arch":"dense","sizes":{"seed_set_int8":38.7,"set_bf16":70.11,"dit_nvfp4":18.72,"dit_Q4_K_M":13.58},"ctx_k":null,"lic":"ltx-2x-community","commercial":"conditional","gated":true,"released":"2026-07-23","dl":3367235,"use":"快、原生音訊、可到 4K/50fps；種子第三幕示範","perf":"4090 + 64 GB RAM，FP8 DiT 約 99 秒一支（社群 repo，未註明長度）；開始 PCIe 卸載後 10 分鐘以上。","notes":"種子 38.7 GB 已驗證；文本編碼器為 Gemma 4 12B。官方低顯存路徑 --quantization fp8-cast --offload cpu；RunPod 稱量化版需 16 GB。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":99,"t_unit":"clip","vram_min":12,"vram_rec":24,"ram_min":64},{"id":"minimax-h3","name":"MiniMax-H3","hf_repo":"MiniMaxAI/MiniMax-H3","org":"MiniMax","cat":"video","mods":["text","image","video","audio","video-out","audio-out"],"p_total":33.1,"p_active":33.1,"arch":"dense","sizes":{"seed_set":42.48,"dit_fp8_pruned":20.96,"dit_w6a8_pruned":15.98,"dit_Q4_K":11.38,"original":498.47},"ctx_k":null,"lic":"minimax-h3-community","commercial":"region-restricted","gated":false,"released":"2026-07-28","dl":6541954,"use":"盲測榜第一的開放影片模型（種子 1161 分），原生立體聲、多參考一致","perf":"5 秒 864x480、20 步：5090 69-100 秒、4090 約 92 秒（GPU 服務自報）；3060 12GB + Turbo LoRA 4.5 分鐘；DGX Spark 約 6 分鐘。影片（未附來源）：8 GB 12-20 分、16 GB 2-7 分、24 GB 2-3 分。","notes":"種子 42.5 GB 整組、原檔 498 GB 已驗證。4-15 秒片段，預設 768p。4090 主機峰值吃 68 GB 系統記憶體。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":42,"t_unit":"clip","vram_min":8,"vram_rec":24,"ram_min":64},{"id":"hyperflow-h3-flash-14b","name":"HyperFlow H3 Flash 14B","hf_repo":"VideoRebirthAI/hyperflow-h3-flash","org":"VideoRebirthAI","cat":"video","mods":["image","audio","video-out","audio-out"],"p_total":14.0,"p_active":14.0,"arch":"dense","sizes":{"dit_Q4_K_M":9.22,"dit_Q3_K_M":7.35,"dit_Q8_0":15.16,"dit_bf16":27.87,"set_with_h3_te_vae":30.73},"ctx_k":null,"lic":"minimax-h3-community","commercial":"region-restricted","gated":false,"released":"2026-11-04","dl":619005,"use":"H3 瘦身版，8-16 GB 卡用；種子「改結局」短劇流程","perf":"","notes":"種子 9.2 GB 已驗證；需要 H3 的文本編碼器與 VAE，整組約 30.7 GB（種子「30 GB 出頭」）。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_unit":"clip","vram_min":8,"vram_rec":12,"ram_min":32},{"id":"wan-2-2-i2v-a14b","name":"Wan 2.2 I2V A14B","hf_repo":"Wan-AI/Wan2.2-I2V-A14B","org":"Wan-AI","cat":"video","mods":["image","video-out"],"p_total":27.0,"p_active":14.0,"arch":"moe","sizes":{"seed_set_fp8":35.57,"set_fp16":68.78,"dit_Q4_K_M_pair":19.3},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-07-24","dl":9689,"use":"商用安全（Apache 2.0）的影片骨幹，LoRA 生態大","perf":"LightX2V 單張 5090：480p 40 步 787 秒 vs 4 步蒸餾 10.7 秒；720p 2685 秒 vs 26.7 秒。","notes":"種子 35.6 GB 已驗證；高噪／低噪兩個 14B 專家都要。官方腳本單卡需 80 GB；ComfyUI + GGUF + block swap 可降到 8-12 GB。HF 上沒有開放權重的 Wan 2.5/2.6/3.0。Comfy-Org 重包下載 16.7M。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_ref":14,"t_unit":"clip","vram_min":8,"vram_rec":16,"ram_min":64},{"id":"wan-2-2-s2v-14b","name":"Wan 2.2 S2V 14B","hf_repo":"Wan-AI/Wan2.2-S2V-14B","org":"Wan-AI","cat":"video","mods":["image","audio","video-out"],"p_total":16.3,"p_active":16.3,"arch":"dense","sizes":{"seed_set_fp8":17.02,"dit_bf16":32.59,"plus_umt5_vae":6.99},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-08-25","dl":59430,"use":"用聲音帶動人物說話","perf":"","notes":"本階段改用官方 repo（研究線填的是 Comfy 重包）：建立日 2025-08-25、safetensors 16.3B（含音訊編碼器）。還要 I2V 組的 umt5 與 VAE。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"t_unit":"clip","vram_min":12,"vram_rec":24},{"id":"wan-2-2-ti2v-5b","name":"Wan 2.2 TI2V 5B","hf_repo":"Wan-AI/Wan2.2-TI2V-5B","org":"Wan-AI","cat":"video","mods":["text","image","video-out"],"p_total":5.0,"p_active":5.0,"arch":"dense","sizes":{"set_fp16":18.15,"dit_Q4_K_M":3.43},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-07-18","dl":21197,"use":"8-12 GB 卡最輕的 720p 影片模型","perf":"官方：720p 5 秒在單張消費卡 9 分鐘內（24 GB + offload）。","notes":"ComfyUI 稱原生卸載可在 8 GB 跑。","seed":false,"est":["vram_typ_gb"],"t_unit":"clip","vram_min":8,"vram_rec":12},{"id":"hunyuanvideo-1-5","name":"HunyuanVideo 1.5","hf_repo":"tencent/HunyuanVideo-1.5","org":"Tencent","cat":"video","mods":["text","image","video-out"],"p_total":8.3,"p_active":8.3,"arch":"dense","sizes":{"set_fp8_720p_i2v":21.53,"dit_fp16":16.65},"ctx_k":null,"lic":"tencent-hunyuan-community","commercial":"region-restricted","gated":false,"released":"2025-11-18","dl":1911,"use":"8.3B，動態好，16 GB 可跑","perf":"官方：480p I2V 步數蒸餾版在單張 4090 75 秒內。","notes":"官方：開卸載最低 14 GB。Comfy 重包下載 1,039,754。","seed":false,"est":["vram_typ_gb"],"t_ref":75,"t_unit":"clip","vram_min":14,"vram_rec":16},{"id":"seedvr2-3b","name":"SeedVR2 3B","hf_repo":"ByteDance-Seed/SeedVR2-3B","org":"ByteDance Seed","cat":"video","mods":["video","image","video-out"],"p_total":3.0,"p_active":3.0,"arch":"dense","sizes":{"seed_set_int8":3.96,"fp16":6.78,"nvfp4":2.0},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-06-10","dl":50386,"use":"一步擴散放大畫質，最後一道工序","perf":"","notes":"種子 4.0 GB 已驗證。7B 版 FP16 16.48 GB。Comfy 重包下載 1,462,762。","seed":true,"est":["vram_min_gb","vram_typ_gb","p_total"],"vram_min":6,"vram_rec":12},{"id":"latentsync-1-6","name":"LatentSync 1.6","hf_repo":"ByteDance/LatentSync-1.6","org":"ByteDance","cat":"video","mods":["video","audio","video-out"],"p_total":null,"p_active":null,"arch":"dense","sizes":{"repo":9.64,"unet":5.07},"ctx_k":null,"lic":"openrail-pp","commercial":"yes","gated":false,"released":"2025-06-11","dl":457619,"use":"對嘴型，種子「改結局」流程","perf":"","notes":"種子 9.6 GB 已驗證；512x512 訓練。約 18 GB 顯存為回憶值，HF 卡片未載。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"vram_min":12,"vram_rec":18},{"id":"kokoro-82m","name":"Kokoro-82M","hf_repo":"hexgrad/Kokoro-82M","org":"hexgrad","cat":"tts","mods":["text","audio-out"],"p_total":0.082,"p_active":0.082,"arch":"dense","sizes":{"repo":0.36},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2024-12-26","dl":13842753,"use":"極小、快速的唸稿語音，CPU 可跑","perf":"","notes":"種子 0.4 GB 已驗證；另有中文 v1.1-zh。","seed":true,"est":["vram_typ_gb"],"cpu_ok":true,"vram_min":0,"vram_rec":1},{"id":"qwen3-tts-12hz-1-7b","name":"Qwen3-TTS 12Hz 1.7B","hf_repo":"Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice","org":"Qwen","cat":"tts","mods":["text","audio-out"],"p_total":1.92,"p_active":1.92,"arch":"dense","sizes":{"repo":4.52},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-01-21","dl":1324580,"use":"多聲線／聲音設計、Base 版 3 秒複製聲音，中文優先","perf":"","notes":"種子 4.5 GB 已驗證；另有 0.6B 版。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"vram_min":4,"vram_rec":6},{"id":"voxcpm2","name":"VoxCPM2","hf_repo":"openbmb/VoxCPM2","org":"OpenBMB","cat":"tts","mods":["text","audio-out"],"p_total":2.29,"p_active":2.29,"arch":"dense","sizes":{"repo":4.96},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-04-03","dl":1365131,"use":"30 語言、48 kHz，含粵語與閩南語","perf":"官方：4090 RTF 約 0.3（Nano-VLLM 0.13）。","notes":"官方卡：顯存約 8 GB。","seed":false,"est":[],"vram_min":8,"vram_rec":8},{"id":"indextts-2-5","name":"IndexTTS-2.5","hf_repo":"IndexTeam/IndexTTS-2.5","org":"IndexTeam","cat":"tts","mods":["text","audio-out"],"p_total":null,"p_active":null,"arch":"dense","sizes":{"repo":5.49},"ctx_k":null,"lic":"bilibili-model-license","commercial":"conditional","gated":false,"released":"2026-08-10","dl":32378,"use":"有情緒與時長控制的配音","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":6,"vram_rec":8},{"id":"fun-cosyvoice3-0-5b-2512","name":"Fun-CosyVoice3 0.5B 2512","hf_repo":"FunAudioLLM/Fun-CosyVoice3-0.5B-2512","org":"FunAudioLLM","cat":"tts","mods":["text","audio-out"],"p_total":0.5,"p_active":0.5,"arch":"dense","sizes":{"repo":9.75,"set_est":5.0},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-12-11","dl":123803,"use":"中文零樣本複製聲音、串流","perf":"","notes":"repo 含重複的 ONNX/PT 與 RL 版本，實際一組約 5 GB（估）。","seed":false,"est":["vram_min_gb","vram_typ_gb","sizes.set_est"],"vram_min":4,"vram_rec":6},{"id":"chatterbox","name":"Chatterbox","hf_repo":"ResembleAI/chatterbox","org":"Resemble AI","cat":"tts","mods":["text","audio-out"],"p_total":null,"p_active":null,"arch":"dense","sizes":{"repo":13.87,"set_est":3.2},"ctx_k":null,"lic":"mit","commercial":"yes","gated":false,"released":"2025-04-24","dl":4281186,"use":"熱門的 MIT 聲音複製 TTS，含 23 語言版","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb","sizes.set_est"],"vram_min":4,"vram_rec":6},{"id":"whisper-large-v3-turbo","name":"Whisper large-v3-turbo","hf_repo":"openai/whisper-large-v3-turbo","org":"OpenAI","cat":"asr","mods":["audio","text-out"],"p_total":0.81,"p_active":0.81,"arch":"dense","sizes":{"repo":1.62},"ctx_k":null,"lic":"mit","commercial":"yes","gated":false,"released":"2024-10-01","dl":4424995,"use":"99 語言的聲音轉字幕基準","perf":"","notes":"種子 1.6 GB 已驗證。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"cpu_ok":true,"vram_min":2,"vram_rec":4},{"id":"qwen3-asr-1-7b","name":"Qwen3-ASR-1.7B","hf_repo":"Qwen/Qwen3-ASR-1.7B","org":"Qwen","cat":"asr","mods":["audio","text-out"],"p_total":2.35,"p_active":2.35,"arch":"dense","sizes":{"repo":4.7},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-01-28","dl":2077191,"use":"中文與方言（含粵語）最強的開放 ASR","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":4,"vram_rec":6},{"id":"parakeet-tdt-0-6b-v3","name":"Parakeet TDT 0.6B v3","hf_repo":"nvidia/parakeet-tdt-0.6b-v3","org":"NVIDIA","cat":"asr","mods":["audio","text-out"],"p_total":0.63,"p_active":0.63,"arch":"dense","sizes":{"repo":2.51,"Q8_0":0.71},"ctx_k":null,"lic":"cc-by-4-0","commercial":"yes","gated":false,"released":"2025-08-04","dl":509947,"use":"極快的歐洲語言轉寫（不含中文）","perf":"","notes":"官方卡：至少 2 GB RAM。","seed":false,"est":[],"cpu_ok":true,"vram_min":2,"vram_rec":2},{"id":"cohere-transcribe-2-0","name":"Cohere Transcribe 2.0","hf_repo":"CohereLabs/cohere-transcribe-2.0","org":"Cohere Labs","cat":"asr","mods":["audio","text-out"],"p_total":2.15,"p_active":2.15,"arch":"dense","sizes":{"repo":4.29},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-12-04","dl":43130,"use":"2026-12 最新的高準確率 ASR，14 語言含中文","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":4,"vram_rec":6},{"id":"unlimited-ocr","name":"Unlimited-OCR","hf_repo":"baidu/Unlimited-OCR","org":"Baidu","cat":"ocr","mods":["image","text-out"],"p_total":3.34,"p_active":3.34,"arch":"dense","sizes":{"weights":6.67,"repo":13.45},"ctx_k":null,"lic":"mit","commercial":"yes","gated":false,"released":"2026-06-19","dl":3567908,"use":"長篇多頁文件 OCR","perf":"","notes":"種子 6.7 GB 已驗證；整個 repo 有兩份相同權重，共 13.45 GB。已有 v2。","seed":true,"est":["vram_min_gb","vram_typ_gb"],"vram_min":8,"vram_rec":12},{"id":"unlimited-ocr-2","name":"Unlimited-OCR-2","hf_repo":"baidu/Unlimited-OCR-2","org":"Baidu","cat":"ocr","mods":["image","text-out"],"p_total":3.34,"p_active":3.34,"arch":"dense","sizes":{"weights":6.69},"ctx_k":null,"lic":"mit","commercial":"yes","gated":false,"released":"2026-10-26","dl":581228,"use":"種子 OCR 的新版，支援 vLLM","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":8,"vram_rec":12},{"id":"deepseek-ocr-2","name":"DeepSeek-OCR-2","hf_repo":"deepseek-ai/DeepSeek-OCR-2","org":"DeepSeek","cat":"ocr","mods":["image","text-out"],"p_total":3.39,"p_active":3.39,"arch":"dense","sizes":{"weights":6.78},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-01-27","dl":104772,"use":"壓縮視覺 token 的 OCR","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":8,"vram_rec":10},{"id":"paddleocr-vl-1-8","name":"PaddleOCR-VL 1.8","hf_repo":"PaddlePaddle/PaddleOCR-VL-1.8","org":"PaddlePaddle","cat":"ocr","mods":["image","text-out"],"p_total":0.96,"p_active":0.96,"arch":"dense","sizes":{"weights":1.92},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-08-31","dl":88351,"use":"1B 以下的文件解析器，官方 GGUF，筆電首選","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"cpu_ok":true,"vram_min":2,"vram_rec":4},{"id":"bge-m3","name":"BGE-M3","hf_repo":"BAAI/bge-m3","org":"BAAI","cat":"embed","mods":["text","embedding-out"],"p_total":0.57,"p_active":0.57,"arch":"dense","sizes":{"weights":2.27,"repo":4.59},"ctx_k":null,"lic":"mit","commercial":"yes","gated":false,"released":"2024-01-27","dl":32931338,"use":"多語檢索基準，本機 RAG 用","perf":"","notes":"種子 2.3 GB 已驗證；repo 另含 ONNX。參數為回憶值。","seed":true,"est":["p_total","vram_typ_gb"],"cpu_ok":true,"vram_min":0,"vram_rec":2},{"id":"bge-reranker-v2-m3","name":"BGE-Reranker-v2-M3","hf_repo":"BAAI/bge-reranker-v2-m3","org":"BAAI","cat":"embed","mods":["text","score-out"],"p_total":0.57,"p_active":0.57,"arch":"dense","sizes":{"weights":2.27},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2024-03-15","dl":12757731,"use":"把找到的東西排順序，搭配 bge-m3","perf":"","notes":"種子 2.3 GB 已驗證。","seed":true,"est":["vram_typ_gb"],"cpu_ok":true,"vram_min":0,"vram_rec":2},{"id":"qwen3-embedding-8b","name":"Qwen3-Embedding-8B","hf_repo":"Qwen/Qwen3-Embedding-8B","org":"Qwen","cat":"embed","mods":["text","embedding-out"],"p_total":7.57,"p_active":7.57,"arch":"dense","sizes":{"BF16":15.15,"Q4_est":4.7},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-06-03","dl":1809988,"use":"頂級多語 embedding，有 0.6B／4B 版","perf":"","notes":"","seed":false,"est":["vram_min_gb","sizes.Q4_est"],"vram_min":6,"vram_rec":16},{"id":"qwen3-reranker-4b","name":"Qwen3-Reranker-4B","hf_repo":"Qwen/Qwen3-Reranker-4B","org":"Qwen","cat":"embed","mods":["text","score-out"],"p_total":4.02,"p_active":4.02,"arch":"dense","sizes":{"BF16":8.06},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2025-06-03","dl":2002173,"use":"8 GB 以上卡比 bge-reranker 更強的重排","perf":"","notes":"","seed":false,"est":["vram_min_gb","vram_typ_gb"],"vram_min":9,"vram_rec":9},{"id":"embeddinggemma-2","name":"EmbeddingGemma 2","hf_repo":"google/embeddinggemma-2","org":"Google","cat":"embed","mods":["text","embedding-out"],"p_total":0.74,"p_active":0.74,"arch":"dense","sizes":{"weights":1.49},"ctx_k":null,"lic":"apache-2-0","commercial":"yes","gated":false,"released":"2026-09-14","dl":222035,"use":"裝置端小型 embedding，Google 最新","perf":"","notes":"","seed":false,"est":["vram_typ_gb"],"cpu_ok":true,"vram_min":0,"vram_rec":2}],"perf":{"bits":{"IQ1_S":1.8,"IQ2_XXS":2.38,"Q2_K":3.16,"UD-Q2_K_XL":3.3,"IQ3_XXS":3.25,"Q3_K_M":4.0,"IQ4_XS":4.46,"Q4_0":4.64,"Q4_K_S":4.67,"Q4_K_M":4.89,"UD-Q4_K_XL":5.0,"MXFP4":4.25,"Q5_K_M":5.7,"Q6_K":6.56,"Q8_0":8.5,"FP8":8.0,"INT8":8.2,"NVFP4":4.5,"BF16":16.0,"F16":16.0},"bits_note":"檔案層級 bpw（Llama-3.1-8B，llama.cpp quantize README）；IQ1_S 1.8、UD-Q2_K_XL 3.3、UD-Q4_K_XL 5.0 為估計。有實際檔案大小時一律用檔案大小。","eff":{"cuda":0.75,"metal":0.7,"rocm":0.7,"vulkan":0.7,"cpu":0.55},"eff_note":"tok/s ~= eff x 頻寬 / 每 token 讀取的位元組。來自 llama.cpp 官方 scoreboard 擬合：CUDA 大模型 0.75、<5 GB 小模型在 >=900 GB/s 卡上約 0.65；Apple Max/Pro/base 0.70-0.75、Ultra 雙晶片 0.55；Intel Arc Vulkan 0.60；Strix Halo／DGX Spark 0.78；CPU 0.5-0.6。裝置有 eff 欄位時以裝置為準。","decode_rule":"dense：每 token 讀取 ~= 權重檔大小（扣掉 input embedding 表）+ KV x 目前上下文長度。MoE：~= 活躍參數 x bpw/8 + 輸出頭；MoE 實際效率較低（0.4-0.7），單張快卡上限約 170-290 tok/s。另有固定開銷約 0.8 ms/token（CUDA 擬合）。","prefill_rule":"pp tok/s ~= 1.9 x FP32 TFLOPS x 1e12 / (2 x 活躍參數)；MoE 再乘 0.35-0.5；首字等待 = prompt token 數 / pp。","kv_rule":"每 token KV = 2 x 全注意力層數 x KV 頭數 x head_dim x 每元素位元組（f16=2、q8_0=1.0625、q4_0=0.5625）。模型有 kv_kib 欄位時直接用（KiB/token, f16）；沒有時 dense 估 128 KiB/token（8B 級）並依參數線性放大。Qwen3.5/3.8/4 的線性注意力層只有固定大小狀態。q8_0 KV x0.53、q4_0 x0.28。","fit_rule":"需要的顯存 = 權重（在 GPU 的部分）+ KV(上下文) + 運算緩衝 0.3-1.5 GB + 餘量。種子原則「檔案比顯存小 1-2 GB」符合 llama.cpp --fit 預設每卡留 1024 MiB。可用顯存：獨顯 Linux = VRAM - 1.0 GB、Windows 接螢幕 = VRAM - 1.5 GB；Apple 用 usable_gb（<=36 GB 約 65%、48-96 GB 約 72%、>=128 GB 約 78%，sysctl 可調到約 90%）。Windows NVIDIA 的 sysmem fallback 會讓放不下的模型「載入成功」再慢到不能用，判定要嚴格。","offload_rule":"每 token 時間 = GPU 部分位元組 / (eff_gpu x 顯存頻寬) + RAM 部分位元組 / (eff_cpu x 記憶體頻寬)。dense 有一半在 RAM 時速度約等於純 RAM 的 2 倍；實測 4090 + DDR5 跑 Llama 70B（43 GB）3.1 tok/s。MoE 把 routed experts 放 RAM（--cpu-moe／--n-cpu-moe），RAM 只讀活躍專家：gpt-oss-120b 在 5090 + --n-cpu-moe 約 30 tok/s。Qwen4 的 n-gram engram 可留在 SSD，幾乎不吃頻寬。","multi_gpu":"llama.cpp 預設 -sm layer（輪流）：容量相加，單一請求速度約等於一張卡 x 0.9，頻寬不相加（實測 2x 5060 Ti 跑 Qwen3.8-27B 22.5 tok/s = 單卡頻寬的 0.9）。-sm tensor 為實驗功能，可加速但受互連延遲限制：估 2/3/4 卡 x1.3-1.6／1.4-1.8／1.4-2.0。影片：3090 寫程式 1/2/3/4 卡 110/144/153/149 tok/s；2x 5090 跑 Qwen4 近原版約 170；4x 3090 跑 Flash-Next 40-49；影片運算快約 3 倍但 15 秒片段只從 22 分降到 15 分；六卡無公開實測。","tiers":[{"id":"unusable","label":"跑不動／比閱讀慢","min_tok_s":0},{"id":"slow","label":"慢：約閱讀速度","min_tok_s":3},{"id":"usable","label":"可用：聊天夠","min_tok_s":8},{"id":"smooth","label":"流暢：思考模型也可","min_tok_s":20},{"id":"fast","label":"很快：適合 agent／寫程式","min_tok_s":50}],"tiers_note":"依閱讀速度設計（英文默讀 238 wpm 約 5 tok/s，Brysbaert 2019；中文約 3.5-6 tok/s 為估計）。思考模型門檻建議 x2，或顯示「思考 token / tok/s」的等待秒數。切點為設計判斷，非量測。","calib":[{"dev":"geforce-rtx-3060-12gb","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":75.6,"backend":"cuda","src":"lcpp-15013"},{"dev":"geforce-rtx-4060-ti-8gb","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":63.9,"backend":"cuda","src":"lcpp-15013"},{"dev":"geforce-rtx-5060-ti-16gb","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":90.9,"backend":"cuda","src":"lcpp-15013"},{"dev":"geforce-rtx-3090","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":158.2,"backend":"cuda","src":"lcpp-15013"},{"dev":"geforce-rtx-4090","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":186.2,"backend":"cuda","src":"lcpp-15013"},{"dev":"geforce-rtx-5090","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":290.0,"backend":"cuda","src":"lcpp-15013"},{"dev":"radeon-rx-7900-xtx","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":182.6,"backend":"vulkan","src":"lcpp-10879"},{"dev":"amd-ryzen-ai-max-plus-395-strix-halo-128gb","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":51.8,"backend":"vulkan","src":"lcpp-10879"},{"dev":"nvidia-dgx-spark-gb10","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":57.2,"backend":"cuda","src":"lcpp-15013"},{"dev":"apple-m4-max","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":83.1,"backend":"metal","src":"lcpp-4167"},{"dev":"apple-m5-max","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":119.9,"backend":"metal","src":"lcpp-4167"},{"dev":"apple-m5-ultra","model":"Llama-2-7B Q4_0","gb":3.82,"tok_s":179.1,"backend":"metal","src":"lcpp-4167"},{"dev":"geforce-rtx-3090","model":"Qwen3.8-27B Q4_K_S @4K","gb":17.9,"tok_s":40.3,"backend":"cuda","src":"hwc-q38"},{"dev":"geforce-rtx-4090","model":"Qwen3.8-27B Q4_K_S @4K","gb":17.9,"tok_s":46.2,"backend":"cuda","src":"hwc-q38"},{"dev":"geforce-rtx-5090","model":"Qwen3.8-27B Q4_K_S @4K","gb":17.9,"tok_s":74.8,"backend":"cuda","src":"hwc-q38"},{"dev":"apple-m5-max","model":"Qwen3.8-27B Q4_K_S @4K","gb":17.9,"tok_s":31.4,"backend":"metal","src":"hwc-q38"},{"dev":"geforce-rtx-4090","model":"Qwen4-35B-A3B UD-Q4 (llama.cpp)","gb":35.18,"tok_s":158,"backend":"cuda","src":"cfg-qwen4"},{"dev":"geforce-rtx-5090","model":"gpt-oss-20b MXFP4 tg128","gb":11.62,"tok_s":282.5,"backend":"cuda","src":"lcpp-15396"},{"dev":"geforce-rtx-4090","model":"Llama 3.1 70B Q4_K_M 部分卸載（7900X DDR5）","gb":43,"tok_s":3.1,"backend":"cuda","src":"geerling"},{"dev":"cpu-only-ddr5-5600-dual-channel","model":"DeepSeek-R1 14B Q4_K_M（Ryzen AI 5 340）","gb":9.0,"tok_s":5.83,"backend":"cpu","src":"geerling"}],"diffusion":"擴散模型吃算力不吃頻寬：時間 ~= 步數 x CFG 次數 x 每步 FLOPs / (eff x TFLOPS)，跨卡大致與 TFLOPS 成反比、解析度與片長超線性。FP8 只在 SM>=8.9（Ada 以後）加速、NVFP4 只在 Blackwell（SM>=10）加速，舊卡只省空間。ComfyUI 非同步權重串流讓顯存下限降到「一個 block + 啟動值 + 保留 0.4-0.7 GB」，但整組（主模型 + 文本編碼器 + VAE）要放得進系統記憶體（影片至少 32 GB、建議 64 GB）。卸載代價每步約「卸載位元組 / 約 25 GB/s（PCIe 4.0 x16，估）」，對長步驟影片影響小、對 1 秒一步的圖片模型影響大。速度標籤：圖片 <10 秒快、10-60 秒可用、>60 秒慢；5 秒影片 <3 分快、3-10 分可用、>10 分慢（設計判斷）。"},"dropped":[{"name":"WizardLM-2","reason":"微軟官方頁 2024-04 撤下至今打不開；HF 只有非官方副本。種子也只當歷史提及。"},{"name":"Seedance","reason":"只在雲端，沒有可下載權重（種子同樣標註）。"},{"name":"Wan 2.5 / 2.6 / 3.0（開放權重）","reason":"HF 上只找到空的或非官方 repo，無法確認存在；Wan 2.2 為最新開放版本。"},{"name":"去拒答／abliterated 改版（如 AtomicChat Qwen4 uncensored）","reason":"種子不建議、不附連結，本資料集不收。"},{"name":"社群「DeepSeek-V4 蒸餾」Qwen3.5-9B 微調","reason":"非 DeepSeek 官方，影片提醒標題誤導；不收。"},{"name":"OmniVoice (k2-fsa)","reason":"HF metadata 沒有授權資訊，無法判定。"},{"name":"jina-embeddings-v4","reason":"授權未查證，略過。"}],"unverified":["Krea 2 Turbo 的授權（LICENSE.pdf 需登入，未讀）：commercial 暫標 conditional。","Gemma 4 E2B/E4B/26B-A4B、Qwen3-Coder-30B、KAT-Coder、GLM-5.3、MiniMax-M2.7 的活躍參數（取自名稱或姊妹模型 README，列在 est）。","所有生成類模型的 vram_min_gb／vram_typ_gb（由檔案大小與卸載實務推估，列在 est）。","裝置 [回憶] 項目：部分 TDP、A6000／6000 Ada 頻寬與 MSRP、Apple M1-M4 記憶體選項、Arc B580 規格、RX 7900 XTX TFLOPS/TDP。","Apple GPU 預設可用記憶體比例（2/3 為社群說法，非 Apple 文件）。","影片逐字稿的多卡與 VRAM 分級軼事（未指名模型、未附來源）。","廠商／媒體標題：Qwen4 在 5090 710 tok/s、DeepSeek V4.1 Flash 在 5090 27 tok/s。","LatentSync 1.6 約 18 GB 顯存（回憶值）；Wan 2.2 S2V 發布月份已改用官方 repo 建立日。","LTX-2.5 的約束性 LICENSE 在 GitHub，研究線讀的是 HF 卡片與 GitHub 檔（商用門檻 1,000 萬美元一致）。","Llama 3.x／4 授權的 MAU 與地區條款未重讀全文（repo 需核准）。","DGX Spark、Strix Halo、Gorgon Halo 的 usable_gb 為估計。","中文閱讀速度與 token/字比例為估計。"],"quick":[{"l":"8 GB","dev":"geforce-rtx-4060","n":1,"icon":"gpu"},{"l":"12 GB","dev":"geforce-rtx-3060-12gb","n":1,"icon":"gpu"},{"l":"16 GB","dev":"geforce-rtx-5060-ti-16gb","n":1,"icon":"gpu"},{"l":"24 GB","dev":"geforce-rtx-3090","n":1,"icon":"gpu"},{"l":"32 GB","dev":"geforce-rtx-5090","n":1,"icon":"flame"},{"l":"2×24 GB","dev":"geforce-rtx-3090","n":2,"icon":"layers"},{"l":"筆電 8 GB","dev":"geforce-rtx-4060-laptop","n":1,"icon":"laptop","ram":16},{"l":"Mac 128 GB","dev":"apple-m4-max","n":1,"icon":"apple"},{"l":"Mac 512 GB","dev":"apple-m3-ultra","n":1,"icon":"apple"},{"l":"APU 128 GB","dev":"amd-ryzen-ai-max-plus-395-strix-halo-128gb","n":1,"icon":"chip"},{"l":"只用 CPU","dev":"cpu-only-ddr5-5600-dual-channel","n":1,"icon":"server"}],"glossary":[{"id":"vram","t":"顯存 VRAM","grp":"硬體","i":"mem","d":"顯卡自己的記憶體。決定模型「跑不跑得起來」：模型檔加上 KV 快取要放得進去。"},{"id":"bandwidth","t":"記憶體頻寬","grp":"硬體","i":"bw","d":"每秒能從記憶體搬多少 GB 到運算核心。聊天模型每吐一個字都要把權重讀一遍，所以頻寬決定「多快」。"},{"id":"ram","t":"系統記憶體 RAM","grp":"硬體","i":"swap","d":"電腦主機板上的記憶體。顯存不夠時可以借放一部分模型，但頻寬只有顯存的十分之一左右，會變慢。跑影片建議至少 32 GB。"},{"id":"unified","t":"統一記憶體","grp":"硬體","i":"apple","d":"Apple M 系列、AMD Ryzen AI Max 這類晶片，CPU 和 GPU 共用同一塊記憶體。容量大，但預設只有約七成可給 GPU 用。"},{"id":"multigpu","t":"多卡","grp":"硬體","i":"layers","d":"多張卡的顯存可以加起來放更大的模型，但 llama.cpp 預設的分層切法是輪流算，速度約等於一張卡的 0.9 倍（實測兩張 5060 Ti）。要更快得用張量平行（vLLM 等）。"},{"id":"backend","t":"運算後端","grp":"硬體","i":"chip","d":"驅動顯卡算模型的軟體層。NVIDIA 用 CUDA，AMD 用 ROCm 或 Vulkan，Mac 用 Metal；效率不同，速度估算會跟著調整。"},{"id":"be-cuda","t":"CUDA","grp":"後端","d":"NVIDIA 顯卡的運算平台，本地模型工具支援最完整、效率最好。"},{"id":"be-rocm","t":"ROCm","grp":"後端","d":"AMD 顯卡的運算平台，支援的型號有限，效率略低於 CUDA。"},{"id":"be-vulkan","t":"Vulkan","grp":"後端","d":"跨廠牌的圖形與運算介面，Intel Arc 與部分 AMD 卡常用，效率再低一些。"},{"id":"be-metal","t":"Metal","grp":"後端","d":"Apple 晶片的運算介面，LM Studio、Ollama、llama.cpp 在 Mac 上用它。"},{"id":"be-cpu","t":"只用 CPU","grp":"後端","d":"沒有獨立顯卡時全靠處理器與主記憶體，小模型可以聊，大模型很慢。"},{"id":"tflops","t":"算力 TFLOPS","grp":"硬體","d":"每秒幾兆次浮點運算。聊天模型主要看頻寬；生圖、生影片主要看算力。"},{"id":"offload","t":"卸載 offload","grp":"跑法","i":"swap","d":"顯存放不下時，把一部分層或專家放到系統記憶體，由 CPU 處理。能跑起來，但速度掉很多；MoE 模型掉得比較少。"},{"id":"context","t":"上下文長度","grp":"跑法","i":"ctx","d":"一次能記住多少字（token）。越長越吃記憶體，因為 KV 快取跟著變大。"},{"id":"kv","t":"KV 快取","grp":"跑法","d":"模型記住前文用的暫存，大小跟上下文長度成正比：Llama 3.1 8B 每 1K token 約 0.13 GB，128K 就要 16 GB。每吐一個字也要讀一遍，所以上下文拉長會變慢。Qwen3.5 以後的混合注意力模型小很多。"},{"id":"quant","t":"量化","grp":"檔案","i":"quant","d":"把模型壓小的方法。Q4 約四成大小、品質掉一點，在家跑多半用它；Q8 幾乎無損；BF16 是原檔。"},{"id":"q4km","t":"Q4_K_M","grp":"檔案","d":"最常見的 GGUF 量化等級，約 4.85 位元／參數。影片建議：不確定就選名字裡有 Q4_K_M 的。"},{"id":"gguf","t":"GGUF","grp":"檔案","d":"llama.cpp、Ollama、LM Studio 用的單檔模型格式，多半是量化版。檔名有 00001-of-00002 時每一份都要抓。"},{"id":"safetensors","t":"safetensors","grp":"檔案","d":"原廠發布常用的權重格式，通常是 BF16 原版，最完整也最大。"},{"id":"bf16","t":"BF16","grp":"檔案","d":"16 位元原檔精度。原檔可以壓成小的，小的變不回原檔，所以影片建議硬碟夠就存原檔。"},{"id":"fp8","t":"FP8／INT8","grp":"檔案","d":"生圖、生影片常用的 8 位元版本，畫質與大小比較平衡。"},{"id":"params","t":"參數量","grp":"模型","i":"chip","d":"模型有多少個權重，B 是十億。參數量 × 每參數位元數 ÷ 8 ≈ 檔案大小。"},{"id":"moe","t":"MoE 混合專家","grp":"模型","i":"layers","d":"模型裡有很多「專家」，每個字只叫醒其中幾個。總參數大，但每字只讀活躍參數，所以大模型也能快；卸載到 RAM 也比較撐得住。"},{"id":"active","t":"活躍參數","grp":"模型","d":"MoE 模型每產生一個字實際用到的參數量，例如 35B·A3B 是總共 350 億、每字只用 30 億。"},{"id":"need","t":"需要的記憶體","grp":"跑法","d":"模型檔＋KV 快取＋約 1 GB 執行保留（llama.cpp 預設每張卡留 1 GB）。實心條放在顯存，斜紋卸載到系統記憶體，紅色斜紋是放不下的部分。"},{"id":"vram-floor","t":"顯存門檻","grp":"跑法","d":"生圖、生影片的最低顯存（開低顯存模式、分塊交換才跑得動）與建議顯存（流暢）。低於最低值可能要借主記憶體，會非常慢。"},{"id":"tok","t":"tok/s","grp":"速度","d":"每秒產生幾個 token，中文約 1 到 1.5 個字。人讀中文約每秒 4 到 6 個 token，20 以上連推理模型的長思考都不用等太久。"},{"id":"tier-ok","t":"順暢","grp":"分級","i":"bolt","d":"全部放得進顯存（或統一記憶體），聊天每秒 20 個 token 以上；生圖、影片在建議顯存以上且等待時間短。"},{"id":"tier-use","t":"可用","grp":"分級","i":"check","d":"每秒 8 到 20 個 token，比閱讀快；或生圖、影片要開低顯存模式、等一下。"},{"id":"tier-slow","t":"勉強","grp":"分級","i":"snail","d":"放得下但每秒不到 8 個 token，多半是卸載到系統記憶體或頻寬太低；影片一段要十幾分鐘以上。"},{"id":"tier-no","t":"跑不動","grp":"分級","i":"x","d":"顯存加系統記憶體都放不下，或低於生圖、影片的最低顯存。可以先把檔案存起來，等換卡再跑。"},{"id":"lic-yes","t":"可商用","grp":"授權","i":"sh-ok","d":"Apache 2.0、MIT 這類寬鬆授權：可商用、可修改，保留授權聲明即可。"},{"id":"lic-conditional","t":"有條件","grp":"授權","i":"sh-cond","d":"可以用，但有門檻：用戶數上限、要登入按同意、限制用途或要標示名稱。先讀條款。"},{"id":"lic-no","t":"不可商用","grp":"授權","i":"sh-no","d":"只限研究或個人非商業用途，不能拿去接案或賣服務。"},{"id":"lic-region-restricted","t":"地區限制","grp":"授權","i":"globe","d":"授權不涵蓋某些國家或地區，例如影片提到 MiniMax-H3 不含美國、歐盟、英國、韓國，連做出來的影片都不能在那裡播。"},{"id":"gated","t":"要登入、按同意","grp":"授權","i":"lock","d":"Hugging Face 上的閘門模型：先在模型頁登入並同意條款，才能下載。影片建議這類先搬，因為門最窄。"},{"id":"seed","t":"影片推薦","grp":"來源","i":"star","d":"出現在 Slot Agent 這集與配套文件的推薦清單裡。"},{"id":"open-weights","t":"開放權重","grp":"模型","d":"把訓練好的權重檔給你，但訓練資料與方法不一定公開。多數「開源模型」嚴格說是開放權重。"},{"id":"mmproj","t":"mmproj 連接器","grp":"檔案","d":"讓聊天模型看得到圖的轉接頭，不到 1 GB，要和主檔放同一個資料夾。丟圖沒反應常常是漏了它。"},{"id":"vae","t":"VAE","grp":"檔案","d":"像沖印店：把模型算出的壓縮底片沖成照片或影片。生圖、生影片一定要。"},{"id":"text-encoder","t":"文本編碼器","grp":"檔案","d":"像翻譯官：先讀懂你那句話，再轉告負責畫圖的部分。生圖、生影片一定要。"},{"id":"lora","t":"LoRA","grp":"檔案","d":"改裝包，要掛在主模型上才有用：換畫風、固定角色、加速。需要那個效果再抓。"},{"id":"uncensored","t":"拿掉拒答的改版","grp":"檔案","d":"名字常有 uncensored、abliterated。少的是拒絕，本事沒有變多，推理還可能變差。影片建議先搬原檔，模型叫你貼指令一個字都不要貼。"},{"id":"sha256","t":"SHA256 指紋","grp":"下載","d":"檔案頁上的一串雜湊值。下載後用 Get-FileHash 算一次，一樣才是同一個檔案。"},{"id":"mod-image","t":"看圖","grp":"能力","d":"能讀圖片（多模態）。"},{"id":"mod-vision","t":"看圖","grp":"能力","d":"能讀圖片（多模態）。"},{"id":"mod-audio","t":"聽聲音","grp":"能力","d":"能直接讀音訊。"},{"id":"mod-video","t":"看影片","grp":"能力","d":"能讀影片畫面。"},{"id":"cat-chat","t":"聊天","grp":"用途","i":"chat","d":"一般對話、整理文字、翻譯。"},{"id":"cat-reasoning","t":"推理","grp":"用途","i":"brain","d":"會先想再答的模型，數學、邏輯、規劃比較強，但吐字比較多。"},{"id":"cat-coder","t":"程式","grp":"用途","i":"code","d":"寫程式、改程式、當 coding agent 的大腦。"},{"id":"cat-vision","t":"看圖","grp":"用途","i":"eye","d":"能讀圖的聊天模型，要搭 mmproj。"},{"id":"cat-image","t":"生圖","grp":"用途","i":"image","d":"文字生圖片，多在 ComfyUI 裡用，要搬主模型、文本編碼器、VAE 一整組。"},{"id":"cat-video","t":"影片","grp":"用途","i":"video","d":"文字或圖片生影片，最吃顯存與算力。"},{"id":"cat-tts","t":"配音","grp":"用途","i":"voice","d":"文字轉語音。"},{"id":"cat-asr","t":"聽寫","grp":"用途","i":"mic","d":"語音轉文字、做字幕。"},{"id":"cat-embed","t":"檢索","grp":"用途","i":"search","d":"把文件變成向量，在自己的資料夾裡找東西，再用排序模型排順序。"},{"id":"cat-ocr","t":"OCR","grp":"用途","i":"scan","d":"掃描檔、照片轉文字。"},{"id":"lmstudio","t":"LM Studio","grp":"工具","d":"有視窗、有搜尋框，第一次玩最快：搜尋模型名、按下載就能聊。"},{"id":"ollama","t":"Ollama","grp":"工具","d":"打一行字就下載、就跑，適合不怕指令的人。"},{"id":"comfyui","t":"ComfyUI","grp":"工具","d":"工作台，零件用線接起來，生圖、生影片的教學多半用它。"},{"id":"llamacpp","t":"llama.cpp","grp":"工具","d":"引擎，很多軟體裡面就是它；想自己調卸載、量化就用它。"}],"default_device":"geforce-rtx-3060-12gb"}</script>
+<script>
+(()=>{
+"use strict";
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=(id,cls='')=>`<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const fmtGB=g=>g>=100?Math.round(g)+' GB':g>=10?g.toFixed(0)+' GB':g.toFixed(1)+' GB';
+
+/* ---------- glossary ---------- */
+const G=D.glossary;
+const GI=Object.fromEntries(G.map(g=>[g.id,g]));
+
+/* ---------- constants ---------- */
+const CATS=[
+  {id:'chat',l:'聊天',i:'chat',lane:0},{id:'reasoning',l:'推理',i:'brain',lane:0},{id:'coder',l:'程式',i:'code',lane:1},
+  {id:'vision',l:'看圖',i:'eye',lane:2},{id:'image',l:'生圖',i:'image',lane:3},{id:'video',l:'影片',i:'video',lane:4},
+  {id:'tts',l:'配音',i:'voice',lane:5},{id:'asr',l:'聽寫',i:'mic',lane:5},{id:'embed',l:'檢索',i:'search',lane:6},{id:'ocr',l:'OCR',i:'scan',lane:6}];
+const CI=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const LANES=['聊天／推理','程式','看圖','生圖','影片','語音','檢索／OCR'];
+const LLM=new Set(['chat','reasoning','coder','vision']);
+const QUANTS=[{id:'auto',l:'自動'},{id:'Q3_K_M',l:'Q3'},{id:'Q4_K_M',l:'Q4'},{id:'Q5_K_M',l:'Q5'},{id:'Q6_K',l:'Q6'},{id:'Q8_0',l:'Q8'},{id:'BF16',l:'BF16'}];
+const BITS=Object.assign({Q2_K:3.0,Q3_K_M:3.9,IQ4_XS:4.3,Q4_K_M:4.85,Q5_K_M:5.7,Q6_K:6.6,Q8_0:8.5,BF16:16,F16:16,FP8:8,MXFP4:4.25},D.perf?.bits||{});
+const BACKENDS=[{id:'cuda',l:'CUDA'},{id:'rocm',l:'ROCm'},{id:'vulkan',l:'Vulkan'},{id:'metal',l:'Metal'},{id:'cpu',l:'CPU'}];
+const EFF={cuda:0.88,rocm:0.8,vulkan:0.82,metal:0.65,cpu:0.55,ram:0.7};
+const FIXED_MS={cuda:1.6,rocm:1.6,vulkan:1.6,metal:2.0,cpu:3.0};
+const CTX=[4,8,16,32,64,128,256];
+const RAM=[0,8,16,32,48,64,96,128,192,256];
+const TIERS=[{id:'ok',l:'順暢',i:'bolt',min:20},{id:'use',l:'可用',i:'check',min:8},{id:'slow',l:'勉強',i:'snail',min:0},{id:'no',l:'跑不動',i:'x',min:-1}];
+const TI=Object.fromEntries(TIERS.map(t=>[t.id,t]));
+const LIC=Object.fromEntries(D.licenses.map(l=>[l.id,l]));
+const LICC={yes:{l:'可商用',i:'sh-ok'},conditional:{l:'有條件',i:'sh-cond'},no:{l:'不可商用',i:'sh-no'},'region-restricted':{l:'地區限制',i:'globe'}};
+/* bandwidth slider: log scale 20..4000 GB/s */
+const BWMIN=20,BWMAX=4000;
+const bwFromS=v=>Math.round(BWMIN*Math.pow(BWMAX/BWMIN,v/100));
+const sFromBw=b=>Math.round(Math.log(Math.max(BWMIN,Math.min(BWMAX,b))/BWMIN)/Math.log(BWMAX/BWMIN)*100);
+/* vram slider: 0..40 steps mapping */
+const VR=[0,1,2,3,4,6,8,10,11,12,16,20,24,32,40,48,64,80,96,128,141,180,192,256,288,512];
+/* ---------- state ---------- */
+const S={effOv:null,dev:null,n:1,vram:12,bw:360,ram:32,uni:false,off:true,be:'cuda',quant:'auto',ctx:8,cats:new Set(),lics:new Set(),seed:false,tier:null,q:'',sort:'fit',view:'cards',tflops:13};
+
+/* ---------- performance model ---------- */
+function availGPU(){ // usable accelerator memory GB
+  if(S.uni){return Math.max(0,S.vram);} // vram slider already = usable unified memory
+  return Math.max(0,S.vram*S.n*0.96-(S.vram>0?0.4:0));
+}
+function availRAM(){return S.uni?0:Math.max(0,S.ram*0.85-4);}
+function ramBW(){return S.ram>=32?85:60;} // dual-channel DDR5 ~85, DDR4/laptop ~60 GB/s
+function multiScale(n){return n>1?0.9:1;} // llama.cpp layer split: capacity adds, bandwidth does not (2x5060Ti = 0.90x one card)
+function sizeFor(m,q){
+  const sz=m.sizes||{};
+  if(sz[q]) return sz[q];
+  const keys=Object.keys(sz).filter(k=>BITS[k]);
+  if(keys.length){
+    // natively 4-bit models (gpt-oss MXFP4): Q8 file is barely bigger than Q4, so re-quantizing does not shrink it
+    if(sz.Q8_0&&sz.Q4_K_M&&sz.Q8_0/sz.Q4_K_M<1.3&&BITS[q]<BITS.Q8_0) return Math.min(...keys.map(k=>sz[k]));
+    const k=keys.includes('Q4_K_M')?'Q4_K_M':keys[0];return sz[k]*BITS[q]/BITS[k];
+  }
+  return (m.p_total||1)*BITS[q]/8*1.02+0.2;
+}
+function resFor(m,q){return (m.res&&m.res[q])||sizeFor(m,q);} // resident: e.g. Qwen4 engram shard may stay on SSD
+function kvGB(m){
+  const k=m.kv_k??(0.045*Math.sqrt(m.p_total||1)*(m.arch==='moe'?0.5:1));
+  const ctx=Math.min(S.ctx,m.ctx_k||S.ctx);
+  return k*ctx;
+}
+const MOE_MS=1.9; // extra per-token cost of expert routing (fit: Qwen4-35B-A3B 4090 158, 5090 ~172 tok/s)
+const TR={ok:0,use:1,slow:2,no:3};
+function calcLLM(m,q){
+  const gpu=availGPU(), ram=S.off&&!S.uni?availRAM():0, kv=kvGB(m), sz=m.sizes||{};
+  const size=sizeFor(m,q), need=resFor(m,q)+kv+1.0+(sz.mmproj||0);
+  const moe=m.arch==='moe'&&m.p_active&&m.p_total&&m.p_active<m.p_total;
+  const frac=moe?m.p_active/m.p_total:1;
+  const bytesTok=size*frac+kv; // weights touched per token + full KV read at the set context
+  let gpuPart=Math.min(need,gpu), cpuPart=need-gpuPart, fits='gpu';
+  if(cpuPart>0.01){ fits=cpuPart<=ram?'offload':'no'; }
+  const eff=S.effOv??EFF[S.be]??0.7, fx=((FIXED_MS[S.be]??3.5)+(moe?MOE_MS:0))/1000;
+  let tps=0;
+  if(fits!=='no'&&(S.bw>0||S.uni)){
+    const f=need>0?cpuPart/need:0; // share of the per-token read that comes from system RAM
+    const tg=bytesTok*(1-f)/(eff*S.bw*multiScale(S.uni?1:S.n));
+    const tc=bytesTok*f/(EFF.ram*ramBW());
+    tps=1/(tg+tc+fx);
+  }
+  let tier='no';
+  if(fits!=='no'){tier=TIERS.find(t=>tps>=t.min).id; if(tier==='no')tier='slow';}
+  return {kind:'llm',q,size,kv,need,gpuPart,cpuPart,fits,tps,tier};
+}
+function evalLLM(m){
+  if(S.quant!=='auto') return calcLLM(m,S.quant);
+  const sz=m.sizes||{}, has=k=>!!sz[k];
+  const order=['Q8_0','Q6_K','Q5_K_M','Q4_K_M',...(has('IQ4_XS')?['IQ4_XS']:[]),'Q3_K_M'];
+  const low=['Q2_K','IQ2_XXS','IQ1_S'].filter(has); // only when an uploader actually ships it
+  const pick=(qs,ok)=>{ // best smoothness tier first, then the highest quality within that tier
+    const rs=qs.map(q=>calcLLM(m,q)).filter(ok); if(!rs.length) return null;
+    const best=Math.min(...rs.map(r=>TR[r.tier])); return rs.find(r=>TR[r.tier]===best);
+  };
+  return pick(order,r=>r.fits==='gpu')
+    || pick(['Q4_K_M',...(has('IQ4_XS')?['IQ4_XS']:[]),'Q3_K_M'],r=>r.fits==='offload')
+    || pick(low,r=>r.fits!=='no')
+    || calcLLM(m,'Q4_K_M');
+}
+function evalMedia(m){
+  const gpu=S.uni?availGPU():S.vram*0.96; // diffusion rarely splits across cards
+  const ram=S.off?availRAM():0;
+  const min=m.vram_min??sizeFor(m,'BF16')*0.5, rec=m.vram_rec??Math.max(min,sizeFor(m,'BF16')+2);
+  const need=rec;
+  let fits='no',tier='no';
+  if(gpu>=rec){fits='gpu';}
+  else if(gpu>=min){fits='lowvram';}
+  else if(m.cpu_ok){fits='cpu';}
+  else if(S.off&&!S.uni&&gpu>=Math.max(2,min*0.4)&&ram>=(m.ram_min??24)){fits='offload';}
+  if(S.be==='cpu') fits=m.cpu_ok?'cpu':'no'; // diffusion / speech nets on CPU only when known to be practical
+  // time estimate scaled by compute vs reference (RTX 4090 = 82.6 TFLOPS)
+  let t=null;
+  if(m.t_ref){
+    const tf=S.uni?S.tflops:S.tflops*(S.n>1?1:1);
+    t=m.t_ref*82.6/Math.max(1,tf);
+    if(fits==='lowvram')t*=1.6; else if(fits==='offload')t*=4; else if(fits==='cpu')t*=6;
+  }
+  const lim=m.t_unit==='clip'?[240,900]:m.t_unit==='img'?[15,60]:[2,10];
+  if(fits==='no')tier='no';
+  else if(t==null){tier=fits==='gpu'?'ok':(fits==='lowvram'||fits==='cpu')?'use':'slow';}
+  else{tier=t<=lim[0]?'ok':t<=lim[1]?'use':'slow'; if(fits==='lowvram'&&tier==='ok')tier='use'; if(fits==='offload'||fits==='cpu')tier=tier==='ok'?'use':'slow';}
+  return {kind:'media',need,min,rec,gpu,fits,t,tier};
+}
+const evalM=m=>LLM.has(m.cat)?evalLLM(m):evalMedia(m);
+function fmtT(r,m){
+  if(r.kind==='llm') return r.tps>=100?Math.round(r.tps):r.tps>=10?r.tps.toFixed(0):r.tps.toFixed(1);
+  if(r.t==null) return '—';
+  const s=r.t; return s>=120?(s/60).toFixed(s>=600?0:1):s>=10?Math.round(s):s.toFixed(1);
+}
+function unitT(r,m){
+  if(r.kind==='llm') return 'tok/s';
+  if(r.t==null) return '';
+  const u=m.t_unit==='clip'?'每段 5 秒片':m.t_unit==='img'?'每張圖':'每段';
+  return (r.t>=120?'分鐘 ':'秒 ')+u;
+}
+
+/* ---------- presets ---------- */
+const KIND={dgpu:'桌機顯卡',laptop:'筆電顯卡',workstation:'工作站卡',apple:'Apple',apu:'統一記憶體 APU',cpu:'只用 CPU',datacenter:'資料中心',multi:'多卡組合'};
+const devs=D.devices.slice();
+function devBackend(d){const b=(d.backend||'').toLowerCase();return d.kind==='apple'?'metal':d.kind==='cpu'?'cpu':b.includes('rocm')?'rocm':b.includes('cuda')?'cuda':b.includes('sycl')||b.includes('vulkan')?'vulkan':d.vendor==='NVIDIA'?'cuda':d.vendor==='AMD'?'rocm':'vulkan';}
+function applyDev(d,n=1){
+  S.dev=d.id;S.n=n;S.be=devBackend(d);S.effOv=d.eff||null;S.tflops=d.tflops||Math.max(1,d.bw_gbs/30);
+  const uni=d.kind==='apple'||d.kind==='apu'||d.kind==='cpu';
+  S.uni=uni;
+  if(uni){S.vram=d.usable_gb??Math.round(d.mem_gb*0.75);S.ram=0;}
+  else{S.vram=d.mem_gb;if(!S.ram)S.ram=32;}
+  S.bw=d.bw_gbs;
+  if(!uni&&d.sys_ram)S.ram=d.sys_ram;
+  sync();render();
+}
+function buildPresets(){
+  const sel=$('#preset');
+  const groups={};
+  devs.forEach(d=>{(groups[d.kind]??=[]).push(d);});
+  sel.innerHTML='<option value="">自訂（用滑桿）</option>'+Object.entries(groups).map(([k,arr])=>
+    `<optgroup label="${esc(KIND[k]||k)}">`+arr.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} · ${d.mem_gb} GB</option>`).join('')+'</optgroup>').join('');
+  sel.addEventListener('change',()=>{const d=devs.find(x=>x.id===sel.value);if(d)applyDev(d,1);else{S.dev=null;render();}});
+  const Q=(D.quick||[]).map(q=>({...q,d:devs.find(x=>x.id===q.dev)})).filter(q=>q.d);
+  $('#quick').innerHTML=Q.map((q,i)=>`<button type="button" class="qb" data-i="${i}" aria-pressed="false" data-tip="${esc(q.d.name)} × ${q.n} · ${q.d.mem_gb*q.n} GB · ${q.d.bw_gbs} GB/s">${ico(q.icon||'gpu')}${esc(q.l)}</button>`).join('');
+  $('#quick').addEventListener('click',e=>{const b=e.target.closest('.qb');if(!b)return;const q=Q[+b.dataset.i];applyDev(q.d,q.n);if(q.ram&&!S.uni){S.ram=q.ram;sync();render();}
+    $$('.qb').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sel.value=q.d.id;});
+}
+
+/* ---------- controls ---------- */
+function segBuild(el,items,get,set){
+  el.innerHTML=items.map(it=>`<button type="button" data-v="${it.id}" ${it.tip?`data-tip="${esc(it.tip)}"`:''}>${it.i?ico(it.i):''}${esc(it.l)}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);sync();render();});
+  el._sync=()=>[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(get()===b.dataset.v)));
+}
+function chipBuild(el,items,setRef){
+  el.innerHTML=items.map(it=>`<button type="button" class="fchip" data-v="${it.id}" aria-pressed="false" ${it.tip?`data-tip="${esc(it.tip)}"`:''}>${ico(it.i)}${esc(it.l)}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;setRef.has(v)?setRef.delete(v):setRef.add(v);b.setAttribute('aria-pressed',String(setRef.has(v)));render();});
+}
+function rangeSync(el){el.style.setProperty('--min',el.min);el.style.setProperty('--max',el.max);el.style.setProperty('--val',el.value);}
+const nearestIdx=(arr,v)=>arr.reduce((bi,x,i)=>Math.abs(x-v)<Math.abs(arr[bi]-v)?i:bi,0);
+function sync(){
+  const sv=$('#s-vram'), sb=$('#s-bw'), sr=$('#s-ram'), sn=$('#s-n'), sc=$('#s-ctx');
+  sv.max=VR.length-1; sv.value=nearestIdx(VR,S.vram); sb.value=sFromBw(S.bw); sr.max=RAM.length-1; sr.value=nearestIdx(RAM,S.ram);
+  sn.value=S.n; sc.value=CTX.indexOf(S.ctx)<0?2:CTX.indexOf(S.ctx);
+  sn.disabled=S.uni; sr.disabled=S.uni; $('#t-off').disabled=S.uni;
+  $('#t-uni').checked=S.uni; $('#t-off').checked=S.off;
+  $('#o-n').textContent=S.n+' 張'; $('#o-vram').textContent=S.vram+' GB'; $('#o-bw').textContent=S.bw+' GB/s';
+  $('#o-ram').textContent=S.uni?'共用':S.ram+' GB'; $('#o-ctx').textContent=S.ctx>=1000?'1M':S.ctx+'K';
+  [sv,sb,sr,sn,sc].forEach(rangeSync);
+  sv.setAttribute('aria-valuetext',S.vram+' GB'); sb.setAttribute('aria-valuetext',S.bw+' GB/s');
+  sr.setAttribute('aria-valuetext',S.ram+' GB'); sc.setAttribute('aria-valuetext',S.ctx+'K');
+  $('#o-vram').closest('.sl').querySelector('.term').textContent=S.uni?'可用統一記憶體':'每張顯存';
+  ['#backend','#quant','#sort','#view'].forEach(s=>$(s)._sync&&$(s)._sync());
+}
+function bindControls(){
+  const custom=()=>{S.dev=null;S.effOv=null;$('#preset').value='';$$('.qb').forEach(x=>x.setAttribute('aria-pressed','false'));};
+  $('#s-n').addEventListener('input',e=>{S.n=+e.target.value;sync();render();});
+  $('#s-vram').addEventListener('input',e=>{S.vram=VR[+e.target.value];custom();sync();render();});
+  $('#s-bw').addEventListener('input',e=>{S.bw=bwFromS(+e.target.value);custom();sync();render();});
+  $('#s-ram').addEventListener('input',e=>{S.ram=RAM[+e.target.value];sync();render();});
+  $('#s-ctx').addEventListener('input',e=>{S.ctx=CTX[+e.target.value];sync();render();});
+  $('#t-uni').addEventListener('change',e=>{S.uni=e.target.checked;custom();sync();render();});
+  $('#t-off').addEventListener('change',e=>{S.off=e.target.checked;render();});
+  $('#t-seed').addEventListener('change',e=>{S.seed=e.target.checked;render();});
+  segBuild($('#backend'),BACKENDS.map(b=>({...b,tip:GI['be-'+b.id]?.d})),()=>S.be,v=>{S.be=v;S.effOv=null;});
+  segBuild($('#quant'),QUANTS.map(q=>({...q,tip:q.id==='auto'?'自動：先挑順暢度最好的，同一級裡再挑品質最高的量化':`${q.id}：約 ${BITS[q.id]} 位元／參數`})),()=>S.quant,v=>S.quant=v);
+  segBuild($('#sort'),[{id:'fit',l:'順暢度'},{id:'size',l:'大小'},{id:'new',l:'最新'},{id:'dl',l:'下載數'}],()=>S.sort,v=>S.sort=v);
+  segBuild($('#view'),[{id:'cards',l:'卡片',i:'cards'},{id:'table',l:'表格',i:'table'}],()=>S.view,v=>S.view=v);
+  const usedCats=CATS.filter(c=>D.models.some(m=>m.cat===c.id));
+  chipBuild($('#f-cat'),usedCats.map(c=>({id:c.id,l:c.l,i:c.i,tip:GI['cat-'+c.id]?.d})),S.cats);
+  chipBuild($('#f-lic'),Object.entries(LICC).map(([k,v])=>({id:k,l:v.l,i:v.i,tip:GI['lic-'+k]?.d})),S.lics);
+  $('#q').addEventListener('input',e=>{S.q=e.target.value.trim().toLowerCase();render();});
+  $('#theme-btn').addEventListener('click',toggleTheme);
+  $('#gl-btn').addEventListener('click',()=>openGloss());
+  $('#how-btn').addEventListener('click',()=>{$('#how').scrollIntoView({behavior:'smooth',block:'start'});});
+}
+
+/* ---------- theme (two-state toggle) ---------- */
+function toggleTheme(){
+  const meta=document.querySelector('meta[name="color-scheme"]');
+  const sysDark=matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur=meta.content==='light dark'?(sysDark?'dark':'light'):meta.content;
+  const target=cur==='dark'?'light':'dark';
+  const sys=sysDark?'dark':'light';
+  try{ if(target===sys) localStorage.removeItem('color-scheme'); else localStorage.setItem('color-scheme',target);}catch(e){}
+  meta.content=target===sys?'light dark':target;
+  render();
+}
+addEventListener('storage',e=>{if(e.key==='color-scheme'){document.querySelector('meta[name="color-scheme"]').content=e.newValue??'light dark';render();}});
+
+/* ---------- render ---------- */
+let RES=[];
+function filtered(){
+  return D.models.map(m=>({m,r:evalM(m)})).filter(({m,r})=>{
+    if(S.cats.size&&!S.cats.has(m.cat))return false;
+    if(S.lics.size&&!S.lics.has(m.commercial))return false;
+    if(S.seed&&!m.seed)return false;
+    if(S.q&&!(m.name+' '+(m.org||'')+' '+(m.hf_repo||'')).toLowerCase().includes(S.q))return false;
+    return true;
+  });
+}
+function render(){
+  RES=filtered();
+  renderHW();renderTiles();renderMap();
+  const shown=RES.filter(x=>!S.tier||x.r.tier===S.tier);
+  const ord={ok:0,use:1,slow:2,no:3};
+  const by={
+    fit:(a,b)=>ord[a.r.tier]-ord[b.r.tier]||((b.m.p_total||0)-(a.m.p_total||0)),
+    size:(a,b)=>a.r.need-b.r.need,
+    new:(a,b)=>String(b.m.released||'').localeCompare(String(a.m.released||'')),
+    dl:(a,b)=>(b.m.dl||0)-(a.m.dl||0)};
+  shown.sort(by[S.sort]);
+  $('#count').textContent=`${shown.length} / ${D.models.length} 個模型`;
+  $('#cards').hidden=S.view!=='cards'; $('#tablebox').hidden=S.view!=='table';
+  renderCards(shown); renderTable(shown);
+}
+function renderHW(){
+  const gpu=availGPU(), ram=S.off?availRAM():0;
+  const d=devs.find(x=>x.id===S.dev);
+  $('#hwbar').innerHTML=
+    `<span class="chip">${ico(d?.kind==='apple'?'apple':d?.kind==='laptop'?'laptop':d?.kind==='cpu'?'chip':S.n>1?'layers':'gpu')}${esc(d?d.name+(S.n>1?' × '+S.n:''):'自訂配置')}</span>`+
+    `<span class="chip" data-term="vram">${ico('mem')}可用 <b>${fmtGB(gpu)}</b></span>`+
+    `<span class="chip" data-term="bandwidth">${ico('bw')}<b>${S.bw}</b> GB/s</span>`+
+    (S.uni?'':`<span class="chip" data-term="offload">${ico('swap')}卸載 <b>${S.off?fmtGB(ram):'關'}</b></span>`)+
+    `<span class="chip" data-term="context">${ico('ctx')}<b>${S.ctx}K</b></span>`+
+    `<span class="chip" data-term="backend">${ico('chip')}${esc(BACKENDS.find(b=>b.id===S.be)?.l)}</span>`;
+}
+function renderTiles(){
+  const c={ok:0,use:0,slow:0,no:0}; RES.forEach(x=>c[x.r.tier]++);
+  $('#tiles').innerHTML=TIERS.map(t=>`<button type="button" class="tile t-${t.id}" data-t="${t.id}" aria-pressed="${S.tier===t.id}" data-tip="${esc(GI['tier-'+t.id]?.d||t.l)}">
+    <span class="n">${c[t.id]}</span><span class="l"><span class="dot"></span>${ico(t.i)}${t.l}</span></button>`).join('');
+}
+function tierColor(t){return {ok:'var(--good)',use:'var(--warn)',slow:'var(--serious)',no:'var(--crit)'}[t];}
+function renderMap(){
+  const svg=$('#map'); const W=Math.max(320,svg.clientWidth||900); const small=W<620;
+  const L=small?74:96, R=16, T=small?42:28, laneH=small?34:38, H=T+LANES.length*laneH+30;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('height',H);
+  const lo=Math.log10(0.2), hi=Math.log10(2000);
+  const x=g=>L+(Math.log10(Math.max(0.2,Math.min(2000,g)))-lo)/(hi-lo)*(W-L-R);
+  const ticks=[0.5,1,2,4,8,16,32,64,128,256,512,1024];
+  let s='';
+  ticks.forEach(t=>{const X=x(t);if(small&&![0.5,2,8,32,128,1024].includes(t))return;s+=`<line class="gl" x1="${X}" x2="${X}" y1="${T-6}" y2="${H-26}"/><text class="tick" x="${X}" y="${H-10}" text-anchor="middle">${t>=1024?'1 TB':t+(small&&t===0.5?' GB':'')}</text>`;});
+  if(!small) s+=`<text class="tick" x="${W-R}" y="${T-12}" text-anchor="end">GB（對數刻度）</text>`;
+  LANES.forEach((ln,i)=>{const Y=T+i*laneH+laneH/2;s+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y}" y2="${Y}" stroke-dasharray="2 4"/><text class="lane" x="${L-8}" y="${Y+4}" text-anchor="end">${ln}</text>`;});
+  const gpu=availGPU(), tot=gpu+(S.off?availRAM():0);
+  const lim=(g,lbl,col,dash,row=0)=>{if(g<=0.2)return '';const X=x(g);const right=X>W-R-90;return `<line class="lim" x1="${X}" x2="${X}" y1="${T-8-row*14}" y2="${H-26}" style="stroke:${col}" ${dash?'stroke-dasharray="6 4"':''}/><text class="lim-lbl" x="${right?X-4:X+4}" y="${T-12-row*14}" text-anchor="${right?'end':'start'}" style="fill:${col}">${lbl}</text>`;};
+  s+=lim(gpu,'顯存 '+fmtGB(gpu),'var(--accent)',false);
+  if(!S.uni&&S.off&&tot>gpu+0.5) s+=lim(tot,(small?'＋RAM ':'＋卸載 ')+fmtGB(tot),'var(--accent2)',true,small?1:0);
+  // dots with simple jitter per lane
+  const counts={};
+  RES.forEach(({m,r},i)=>{
+    const lane=CI[m.cat]?.lane??0; const k=lane+':'+Math.round(x(r.need)/9); counts[k]=(counts[k]||0)+1;
+    const j=((counts[k]-1)%5); const off=[0,-8,8,-15,15][j]*(small?0.8:1);
+    const Y=T+lane*laneH+laneH/2+off; const X=x(r.need);
+    const dim=S.tier&&r.tier!==S.tier;
+    const hollow=r.fits==='offload'||r.fits==='lowvram'||r.fits==='cpu';
+    s+=`<circle class="dot${hollow?' off':''}${dim?' dimmed':''}" cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${small?5.5:6.5}" style="fill:${tierColor(r.tier)};${hollow?'stroke:'+tierColor(r.tier):''}" tabindex="0" data-id="${esc(m.id)}" aria-label="${esc(m.name)}：${TI[r.tier].l}"/>`;
+  });
+  svg.innerHTML=s;
+  $('#map-legend').innerHTML=TIERS.map(t=>`<span>${ico(t.i)}<i style="background:${tierColor(t.id)}"></i>${t.l}</span>`).join('')+`<span data-term="offload"><i class="ring"></i>需卸載／低顯存</span>`;
+}
+function licBadge(m){
+  const c=LICC[m.commercial]||LICC.conditional; const L=LIC[m.lic];
+  return `<span class="tag lic l-${esc(m.commercial)}" data-lic="${esc(m.lic)}" tabindex="0">${ico(c.i)}${esc(c.l)}</span>`;
+}
+function paramTag(m){
+  if(!m.p_total) return '';
+  const p=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+'T':v>=1?(+v.toFixed(1))+'B':Math.round(v*1000)+'M';
+  return m.arch==='moe'&&m.p_active&&m.p_active<m.p_total
+    ?`<span class="tag" data-term="moe">${ico('layers')}<b>${p(m.p_total)}</b>·A${p(m.p_active)}</span>`
+    :`<span class="tag" data-term="params">${ico('chip')}<b>${p(m.p_total)}</b></span>`;
+}
+function meter(m,r){
+  if(r.kind==='llm'){
+    const tot=Math.max(r.need,availGPU()+(S.off?availRAM():0),0.1);
+    const g=Math.min(r.gpuPart,r.need)/tot*100, c=(r.fits==='no'?0:r.cpuPart)/tot*100, x=r.fits==='no'?(r.need-r.gpuPart)/tot*100:0;
+    return `<div class="meter" data-term="need"><div class="bar"><span class="g" style="width:${g}%"></span><span class="r" style="width:${c}%"></span><span class="x" style="width:${x}%"></span></div>
+      <div class="ml"><span>需要 <b>${fmtGB(r.need)}</b></span><span class="nw" data-term="quant">${esc(r.q.replace('_K_M','').replace('_0',''))} · ${fmtGB(r.size)}</span></div></div>`;
+  }
+  const tot=Math.max(r.rec,r.gpu,0.1);
+  const g=Math.min(r.gpu,r.rec)/tot*100;
+  return `<div class="meter" data-term="vram-floor"><div class="bar"><span class="g" style="width:${g}%"></span>${r.gpu<r.rec?`<span class="${r.fits==='no'?'x':'r'}" style="width:${(r.rec-Math.min(r.gpu,r.rec))/tot*100}%"></span>`:''}</div>
+    <div class="ml"><span>最低 <b>${fmtGB(r.min)}</b></span><span>建議 <b>${fmtGB(r.rec)}</b></span></div></div>`;
+}
+function renderCards(list){
+  if(!list.length){$('#cards').innerHTML='<div class="empty">沒有符合條件的模型，放寬篩選試試。</div>';return;}
+  $('#cards').innerHTML=list.map(({m,r},i)=>{
+    const c=CI[m.cat]||CATS[0], t=TI[r.tier];
+    const url=m.hf_repo?`https://huggingface.co/${m.hf_repo}`:(m.url||'#');
+    return `<article class="card t-${r.tier}" id="m-${esc(m.id)}" style="animation-delay:${Math.min(i,24)*18}ms">
+      <div class="ch"><span class="cat" data-tip="${esc(c.l)}">${ico(c.i,'lg')}</span>
+        <div class="nm"><a href="${esc(url)}" target="_blank" rel="noopener" data-mid="${esc(m.id)}">${esc(m.name)}</a><div class="org">${esc(m.org||'')}</div></div>
+        <span class="badge" data-term="tier-${r.tier}">${ico(t.i)}${t.l}</span></div>
+      <div class="tags">${paramTag(m)}${m.ctx_k&&LLM.has(m.cat)?`<span class="tag" data-term="context">${ico('ctx')}<b>${m.ctx_k>=1000?(Math.round(m.ctx_k/1024*10)/10)+'M':m.ctx_k+'K'}</b></span>`:''}
+        ${(m.mods||[]).filter(x=>x!=='text').slice(0,3).map(x=>`<span class="tag" data-term="mod-${esc(x)}">${ico({image:'eye',vision:'eye',audio:'mic',video:'video'}[x]||'info')}</span>`).join('')}
+        ${licBadge(m)}${m.gated?`<span class="tag" data-term="gated">${ico('lock')}</span>`:''}${m.seed?`<span class="tag" data-term="seed">${ico('star')}</span>`:''}</div>
+      ${meter(m,r)}
+      <div class="cf"><div class="spd"><span class="v">${r.tier==='no'?'—':fmtT(r,m)}</span><span class="u">${r.tier==='no'?(r.kind==='llm'?'放不下':'顯存不足'):unitT(r,m)}</span></div>
+        <span class="tag" data-mtip="${esc(m.id)}" tabindex="0">${ico('info')}</span></div>
+    </article>`;}).join('');
+}
+function renderTable(list){
+  $('#tbl').innerHTML=`<thead><tr><th>模型</th><th>用途</th><th>順暢度</th><th>速度</th><th>需要</th><th>量化</th><th>授權</th></tr></thead><tbody>`+
+    list.map(({m,r})=>`<tr><td><a href="${m.hf_repo?'https://huggingface.co/'+esc(m.hf_repo):'#'}" target="_blank" rel="noopener">${esc(m.name)}</a></td><td>${esc(CI[m.cat]?.l)}</td>
+    <td><span class="badge t-${r.tier}">${ico(TI[r.tier].i)}${TI[r.tier].l}</span></td><td class="num">${r.tier==='no'?'—':fmtT(r,m)+' '+unitT(r,m)}</td>
+    <td class="num">${fmtGB(r.need)}</td><td>${r.kind==='llm'?esc(r.q):'—'}</td><td>${esc(LIC[m.lic]?.name||m.lic)} · ${esc(LICC[m.commercial]?.l||'')}</td></tr>`).join('')+'</tbody>';
+}
+
+/* ---------- tooltip (shared popover; hoverable, Esc to dismiss) ---------- */
+const tip=$('#tip'); let tipFor=null, hideT=0, showT=0;
+function tipHTML(el){
+  if(el.dataset.term){const g=GI[el.dataset.term]; if(!g) return null; return `<b>${esc(g.t)}</b>${esc(g.d)}<br><a class="more" href="#g-${esc(g.id)}" data-open-g="${esc(g.id)}">詞彙表</a>`;}
+  if(el.dataset.lic){const L=LIC[el.dataset.lic]; if(!L) return null; return `<b>${esc(L.name)}</b>${esc(L.conditions)}${L.url?`<br><a class="more" href="${esc(L.url)}" target="_blank" rel="noopener">授權原文</a>`:''}`;}
+  if(el.dataset.mtip||el.dataset.mid||el.dataset.id){
+    const id=el.dataset.mtip||el.dataset.mid||el.dataset.id; const x=RES.find(z=>z.m.id===id)||{m:D.models.find(z=>z.id===id)}; if(!x.m)return null;
+    const m=x.m, r=x.r||evalM(m);
+    const rows=[];
+    rows.push(`<span class="k">${esc(CI[m.cat]?.l||'')} · ${esc(m.org||'')}${m.released?' · '+esc(m.released):''}</span>`);
+    if(m.use) rows.push(esc(m.use));
+    if(r.kind==='llm') rows.push(`${esc(m.qsrc?.[r.q]||r.q)} ${fmtGB(r.size)} ＋ KV ${fmtGB(r.kv)} → ${r.fits==='gpu'?'全放顯存':r.fits==='offload'?'部分卸載 '+fmtGB(r.cpuPart):'放不下'} · 約 ${fmtT(r,m)} tok/s`);
+    else rows.push(`顯存 最低 ${fmtGB(r.min)} / 建議 ${fmtGB(r.rec)}${r.t!=null?' · 約 '+fmtT(r,m)+' '+unitT(r,m):''}`);
+    const cut=s=>s.length>220?s.slice(0,218)+'…':s;
+    if(m.perf) rows.push(`<span class="k">實測：${esc(cut(m.perf))}</span>`);
+    if(m.notes) rows.push(`<span class="k">${esc(cut(m.notes))}</span>`);
+    if(m.est&&m.est.length) rows.push(`<span class="k">${ico('info')} 部分欄位為估算</span>`);
+    return `<b>${esc(m.name)}</b>`+rows.join('<br>');
+  }
+  if(el.dataset.tip) return esc(el.dataset.tip);
+  return null;
+}
+/* Placement rule (RT-beginner-friendly-html #2, user 2026-11-22): never under the mouse, never off-screen.
+   Candidates never include "directly below the cursor". Top zone -> below-left / below-right; elsewhere -> above first.
+   Layer rule (2026-12-19): usable area excludes sticky/fixed chrome (top bar) when the anchor is not part of it;
+   the tip lives in the top layer (popover) and moves into an open modal dialog so it is never covered or inert. */
+const CURSOR_W=14, CURSOR_H=22, TOP_ZONE=0.3;
+let pointer=null, viaPointer=false;
+document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')pointer={x:e.clientX,y:e.clientY};},{capture:true,passive:true});
+const overlap=(a,b)=>a.x<b.r&&a.x+a.w>b.x&&a.y<b.b&&a.y+a.h>b.y;
+function chromeTop(el){ // bottom edge of sticky/fixed bars that the anchor is not inside
+  if(document.querySelector('dialog[open]')) return 0;
+  const bar=document.querySelector('.top'); if(!bar||bar.contains(el)) return 0;
+  const r=bar.getBoundingClientRect(); return r.bottom>0?r.bottom:0;
+}
+function pickPlacement(w,h,vw,vh,r,p,top0=0,gap=8){
+  const inside=p&&p.x>=r.left-2&&p.x<=r.left+r.width+2&&p.y>=r.top-2&&p.y<=r.top+r.height+2;
+  const px=inside?p.x:r.left+r.width/2, py=inside?p.y:r.top+r.height/2;
+  const avoid=inside?{x:px-1,y:py-1,r:px+CURSOR_W,b:py+CURSOR_H}:{x:r.left,y:r.top,r:r.left+r.width,b:r.top+r.height};
+  const rB=r.top+r.height, minY=top0+gap;
+  const clampX=x=>Math.max(gap,Math.min(x,vw-w-gap));
+  const cand={'below-left':{x:px-4-w,y:rB+gap},'below-right':{x:avoid.r+4,y:rB+gap},above:{x:clampX(px-w/2),y:Math.min(r.top,avoid.y)-h-gap}};
+  const side=px>vw*0.6?'left':px<vw*0.4?'right':'mid';
+  const order=(r.top+r.height/2<top0+(vh-top0)*TOP_ZONE)
+    ?(side==='right'?['below-right','below-left','above']:['below-left','below-right','above'])
+    :(side==='right'?['above','below-right','below-left']:['above','below-left','below-right']);
+  for(const k of order){const c=cand[k],box={x:c.x,y:c.y,w,h};
+    if(c.x>=gap&&c.x+w<=vw-gap&&c.y>=minY&&c.y+h<=vh-gap&&!overlap(box,avoid)) return {x:c.x,y:c.y,side:k};}
+  // nothing fits at this width: report the room beside the cursor so the caller can narrow the tip and retry
+  const c=cand.above; return {x:c.x,y:Math.max(minY,Math.min(c.y,vh-h-gap)),side:'above',fallback:true,spaceL:px-4-gap,spaceR:vw-gap-avoid.r-4};
+}
+window.__pickPlacement=pickPlacement;
+window.__dash={get devs(){return devs},D,S,applyDev,evalM,render};
+function placeTip(el){
+  tip.style.left='0px'; tip.style.top='0px'; tip.style.width='';
+  const r=el.getBoundingClientRect(), p=viaPointer?pointer:null, top0=chromeTop(el);
+  let res=pickPlacement(tip.offsetWidth,tip.offsetHeight,innerWidth,innerHeight,r,p,top0);
+  if(res.fallback){ // narrow viewport: shrink the tip into the wider side of the cursor, then place again
+    const room=Math.floor(Math.max(res.spaceL,res.spaceR));
+    if(room>=140&&room<tip.offsetWidth){ tip.style.width=room+'px';
+      const again=pickPlacement(tip.offsetWidth,tip.offsetHeight,innerWidth,innerHeight,r,p,top0);
+      if(!again.fallback) res=again; else tip.style.width=''; }
+  }
+  const {x,y,side}=res;
+  tip.style.left=x+'px'; tip.style.top=y+'px'; tip.dataset.side=side;
+}
+function tipLayer(){ // keep the tip in the active top-layer context
+  const dlg=document.querySelector('dialog[open]'); const host=dlg||document.body;
+  if(tip.parentElement!==host){ if(tip.matches(':popover-open')) tip.hidePopover(); host.appendChild(tip); }
+}
+function showTip(el,byPointer=true){
+  const h=tipHTML(el); if(!h) return;
+  clearTimeout(hideT); tipFor=el; viaPointer=byPointer; tipLayer(); tip.innerHTML=h;
+  if(!tip.matches(':popover-open')) tip.showPopover();
+  placeTip(el);
+}
+function hideTip(now){clearTimeout(showT);clearTimeout(hideT);hideT=setTimeout(()=>{if(tip.matches(':popover-open'))tip.hidePopover();tipFor=null;},now?0:160);}
+const TRIG='[data-term],[data-tip],[data-lic],[data-mtip],#map .dot,.nm a';
+document.addEventListener('pointerover',e=>{
+  if(e.target.closest('#tip')){clearTimeout(hideT);return;}
+  const el=e.target.closest(TRIG); if(!el||el===tipFor) return;
+  clearTimeout(showT); showT=setTimeout(()=>showTip(el),110);
+});
+document.addEventListener('pointerout',e=>{
+  const to=e.relatedTarget; if(to&&(to.closest?.('#tip')||(tipFor&&tipFor.contains(to))))return;
+  if(e.target.closest(TRIG)||e.target.closest('#tip')) hideTip();
+});
+document.addEventListener('focusin',e=>{const el=e.target.closest(TRIG); if(el&&!el.matches(':hover')) showTip(el,false);});
+document.addEventListener('focusout',e=>{if(e.target.closest(TRIG)&&!tip.contains(e.relatedTarget)) hideTip();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tip.matches(':popover-open'))hideTip(true);});
+addEventListener('scroll',()=>{if(tipFor&&tip.matches(':popover-open'))placeTip(tipFor);},{passive:true});
+// make plain-text term spans focusable for keyboard users
+function focusables(){$$('.term:not([tabindex])').forEach(el=>el.tabIndex=0);}
+
+/* map dot -> card */
+$('#map').addEventListener('click',e=>{const d=e.target.closest('.dot');if(!d)return;openCard(d.dataset.id);});
+$('#map').addEventListener('keydown',e=>{if(e.key==='Enter'){const d=e.target.closest('.dot');if(d)openCard(d.dataset.id);}});
+function openCard(id){
+  if(S.view!=='cards'){S.view='cards';sync();render();}
+  if(S.tier){const x=RES.find(z=>z.m.id===id); if(x&&x.r.tier!==S.tier){S.tier=null;render();}}
+  const c=document.getElementById('m-'+id); if(!c)return; c.scrollIntoView({behavior:'smooth',block:'center'});
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+}
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;S.tier=S.tier===b.dataset.t?null:b.dataset.t;render();});
+
+/* ---------- glossary ---------- */
+function renderGloss(q=''){
+  q=q.toLowerCase();
+  $('#gl-list').innerHTML=G.filter(g=>!q||(g.t+g.d+(g.k||'')).toLowerCase().includes(q)).map(g=>
+    `<div class="gl-item" id="g-${esc(g.id)}"><b>${g.i?ico(g.i):''}${esc(g.t)}</b><span class="g">${esc(g.grp||'')}</span><p>${esc(g.d)}</p></div>`).join('');
+}
+function openGloss(id){
+  renderGloss($('#gq').value); const dlg=$('#gl'); if(!dlg.open) dlg.showModal(); hideTip(true);
+  if(id){const el=document.getElementById('g-'+id); if(el){el.classList.add('hl'); el.scrollIntoView({block:'center'}); setTimeout(()=>el.classList.remove('hl'),1600);}}
+}
+$('#gq').addEventListener('input',e=>renderGloss(e.target.value));
+$('#gl-close').addEventListener('click',()=>$('#gl').close());
+$('#gl').addEventListener('close',()=>{hideTip(true);setTimeout(tipLayer,0);});
+$('#gl').addEventListener('click',e=>{if(e.target===$('#gl'))$('#gl').close();});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-open-g]');if(a){e.preventDefault();openGloss(a.dataset.openG);}});
+
+/* ---------- init ---------- */
+/* fine-tuning block: open on desktop, collapsed on small screens */
+{const mq=matchMedia('(max-width:980px)'),adv=$('#adv');const setAdv=()=>{adv.open=!mq.matches;};setAdv();mq.addEventListener('change',setAdv);addEventListener('beforeprint',()=>{adv.open=true;});}
+$('#asof').textContent=D.asof;
+$('#srcs').innerHTML='來源：'+(D.sources||[]).slice(0,14).map(s=>s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:esc(s.title)).join(' · ');
+buildPresets(); bindControls();
+const def=devs.find(d=>d.id===(D.default_device||'rtx-3060-12gb'))||devs[0];
+applyDev(def,1); $('#preset').value=def.id;
+focusables();
+let rz=0; addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(renderMap);});
+addEventListener('beforeprint',()=>{S.view='table';sync();render();});
+addEventListener('afterprint',()=>{S.view='cards';sync();render();});
+})();
+</script>
+</body>
+</html>

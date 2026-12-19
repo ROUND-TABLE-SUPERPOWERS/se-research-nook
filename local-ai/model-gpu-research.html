@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem('readme-theme')||'light dark'}catch(e){}</script>
+<!--
+  本地跑開源模型：硬體、速度與授權研究
+  設計規範：round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)
+-->
+<meta name="generator" content="round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)">
+<meta name="design-system" content="round-table:RT-engineering-doc-html 1.8.0 (round-table 1.63.0)">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>本地跑開源模型：硬體、速度與授權研究</title>
+<style>
+:root{--bg:#f7f8f8;--panel:#fff;--ink:#15191d;--mute:#5d6873;--line:#dce1e5;--accent:#0e7c86;--accent-ink:#fff;--code:#eef1f3;--shadow:0 6px 24px rgba(0,0,0,.08);color-scheme:light dark}
+.when-dark{display:none}
+@media screen{:root:has(>head>meta[name="color-scheme"][content="light"]){color-scheme:light}:root:has(>head>meta[name="color-scheme"][content="dark"]){color-scheme:dark}:root:has(>head>meta[name="color-scheme"][content="dark"]){--bg:#0c1014;--panel:#131a21;--ink:#e2e8ed;--mute:#8d99a4;--line:#26313b;--accent:#3cc4cf;--accent-ink:#071418;--code:#19222c;--shadow:0 6px 24px rgba(0,0,0,.45)}:root:has(>head>meta[name="color-scheme"][content="dark"]) .when-light{display:none}:root:has(>head>meta[name="color-scheme"][content="dark"]) .when-dark{display:inline}}
+@media screen and (prefers-color-scheme:dark){:root:not(:has(>head>meta[name="color-scheme"][content="light"])){--bg:#0c1014;--panel:#131a21;--ink:#e2e8ed;--mute:#8d99a4;--line:#26313b;--accent:#3cc4cf;--accent-ink:#071418;--code:#19222c;--shadow:0 6px 24px rgba(0,0,0,.45)}:root:not(:has(>head>meta[name="color-scheme"][content="light"])) .when-light{display:none}:root:not(:has(>head>meta[name="color-scheme"][content="light"])) .when-dark{display:inline}}
+.table-wrap{overflow-x:auto;max-inline-size:100%}.table-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media print{:root{color-scheme:light}.table-wrap{overflow:visible}}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Segoe UI Variable","Segoe UI","Microsoft JhengHei UI","PingFang TC","Noto Sans TC",sans-serif}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{min-width:0;font:600 14px/1.3 ui-monospace,"Cascadia Code",Consolas,monospace;letter-spacing:.08em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--accent)}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+.icon-btn svg{width:16px;height:16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start;padding:48px 0 28px;border-bottom:1px solid var(--line)}
+.hero.has-quick{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.hero h1{font-size:2.1em;line-height:1.25;margin:0 0 .4em}
+.hero .lead{color:var(--mute);font-size:1.05em}
+.quick{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.quick-h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.1em;color:var(--mute)}
+.quick pre{margin:0;border-radius:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px;padding:8px 0 80px}
+body.toc-collapsed .layout{grid-template-columns:minmax(0,1fr)}
+article{max-width:860px;min-width:0}
+article h2{font-size:1.45em;margin:2em 0 .6em;padding-top:.5em;border-top:1px solid var(--line)}article>h2:first-child{border-top:0;margin-top:1.2em}
+article h3{font-size:1.15em;margin:1.5em 0 .4em}
+a{color:var(--accent)}
+.table-wrap{margin:1em 0}table{border-collapse:collapse;width:100%;font-size:15px}
+@media (max-width:640px){th,td{min-width:8.5em}}
+th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}td code{white-space:nowrap}time,.nw{white-space:nowrap}:not(pre)>code{overflow-wrap:anywhere}article{overflow-wrap:anywhere}
+code{font:14px ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{position:relative;background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none}
+.copyable{position:relative}.copyable pre{padding-inline-end:52px}
+.copy{position:absolute;inset-block-start:6px;inset-inline-end:6px;z-index:1}
+.copy-button{display:inline-flex;align-items:center;justify-content:center;min-inline-size:28px;min-block-size:28px;padding:4px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--mute);cursor:pointer}
+.copy-button:hover,.copy-button:focus-visible{color:var(--ink)}.copy-button svg{width:16px;height:16px}
+.copy-button .i-ok,.copy-button[data-copied] .i-copy{display:none}.copy-button[data-copied] .i-ok{display:block}
+.copy .tip{position:absolute;inset-block-start:50%;inset-inline-end:calc(100% + 6px);translate:0 -50%;white-space:nowrap;font-size:12px;line-height:1.4;padding:2px 8px;border-radius:4px;background:var(--ink);color:var(--bg);opacity:0;transition:opacity .15s;pointer-events:none}
+.copy-button:is([data-copied],[data-failed])+.tip{opacity:1}
+blockquote{margin:1em 0;padding:.3em 1em;border-left:3px solid var(--accent);color:var(--mute);background:var(--panel)}
+img{max-width:100%}
+.sidetoc{position:sticky;top:72px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.sidetoc-h{display:flex;justify-content:space-between;align-items:center;font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.1em;color:var(--mute);margin-bottom:8px}
+.sidetoc ul{list-style:none;margin:0;padding:0}.sidetoc ul ul{padding-left:12px}
+.sidetoc a{display:block;padding:3px 8px;border-left:2px solid transparent;color:var(--mute);text-decoration:none;font-size:14px;line-height:1.45}
+.sidetoc a:hover{color:var(--ink)}
+.sidetoc{scroll-target-group:auto}
+.sidetoc a:is(:target-current,.target-current){color:var(--accent);border-left-color:var(--accent);font-weight:600}
+article [tabindex="-1"]:focus{outline:none}
+body.toc-collapsed .sidetoc{display:none}
+.fab{position:fixed;right:20px;bottom:20px;z-index:30;display:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);cursor:pointer;align-items:center;justify-content:center}
+.fab svg{width:22px;height:22px}
+body.toc-collapsed .fab{display:inline-flex}
+@media (max-width:960px){
+  .hero.has-quick{grid-template-columns:minmax(0,1fr)}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .sidetoc{position:fixed;right:16px;bottom:80px;top:auto;width:min(300px,calc(100vw - 32px));max-height:60vh;z-index:25;box-shadow:var(--shadow)}
+  .wrap{padding:0 16px}.topbar{padding:10px 16px}.hero{padding:28px 0 20px}.hero h1{font-size:1.6em}
+}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--ink:#000;--mute:#333;--line:#bbb;--code:#f2f2f2;--shadow:none}
+  .topbar,.sidetoc,.fab,.copy{display:none!important}
+  .copyable pre{padding-inline-end:16px}
+  .layout,body.toc-collapsed .layout{display:block}
+  .hero.has-quick{grid-template-columns:1fr}
+  pre,table,blockquote{break-inside:avoid} article h2{break-after:avoid}
+  pre{white-space:pre-wrap;overflow:visible}
+  a{color:#000}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top"><b>/</b> 本地跑開源模型：硬體、速度與授權研究</a>
+  <button class="icon-btn" id="theme" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="when-light">深色</span><span class="when-dark">淺色</span></button>
+</header>
+<div class="wrap" id="top">
+  <section class="hero">
+    <div><h1>本地跑開源模型：硬體、速度與授權研究</h1><div class="lead"><blockquote>
+<p>研究日期：<time datetime="2026-12-19">2026-12-19</time> · 種子：Slot Agent 索特特工〈時間不多了，快備份你的開源模型寶藏！Hugging Face 該搬哪幾個，照你的顯卡挑〉（<time datetime="2026-12-15">2026-12-15</time>，44 分鐘）與其配套公開文件（資料日期 <time datetime="2026-12-14">2026-12-14</time>）</p>
+<p>方法：先讀影片字幕全文與配套文件，再用 Dynamic Workflow 平行跑五路研究（聊天／程式模型、生圖影音模型、硬體規格、效能估算、授權），最後一路綜整代理交叉核對、抽查原始來源。模型大小與授權以 Hugging Face API（<code>/api/models/&lt;repo&gt;</code>、<code>/tree/main</code>）為準。</p>
+<p>互動版：<a href="model-gpu-selector.html">本地模型顯卡選擇器</a>，選硬體、拉滑桿就能看到每個模型跑不跑得動、跑多快、能不能商用。</p>
+<p>公開頁：<a href="https://round-table-superpowers.github.io/se-research-nook/">https://round-table-superpowers.github.io/se-research-nook/</a></p>
+</blockquote></div></div>
+    
+  </section>
+  <div class="layout">
+    <article><h2 tabindex="-1" id="_1">結論</h2>
+<ol>
+<li><strong>記憶體決定跑不跑得起來，頻寬決定多快。</strong> 聊天模型每產生一個 token，就要把（活躍）權重和 KV 快取從記憶體讀一遍，所以速度約等於「頻寬 ÷ 每 token 讀取量」；算力主要影響讀提示詞（prefill）和生圖、生影片。</li>
+<li><strong>一條兩參數公式就能估到 ±15%。</strong> <code>tok/s ≈ 1 ÷ ((活躍權重 + KV) ÷ (0.88 × 頻寬) + 1.6 ms)</code>，用 llama.cpp 官方跑分 6 張卡與影片附表 10 張卡共 16 筆實測擬合；MoE 每個 token 再加約 1.9 ms（誤差約 ±30%）。</li>
+<li><strong>MoE 是本地玩家的甜蜜點。</strong> Qwen4-35B-A3B 總參數 57B（含 20B n-gram engram）、每 token 只讀 3B，Q4 檔 35 GB；24 GB 卡把專家卸載到系統記憶體也還能用。</li>
+<li><strong>多卡加的是容量，不是速度。</strong> llama.cpp 預設分層切法讓卡片輪流算：兩張 5060 Ti 的速度是單卡的 0.90 倍；影片裡 3090 一到四張是 110／144／153／149 tok/s（作者引用的實測，第三張起持平）。</li>
+<li><strong>授權要看三件事：能不能商用、有沒有規模門檻、有沒有地區排除。</strong> Apache 2.0／MIT 最寬；Llama、Qwen 社群版、Kimi、Mistral 生態授權有用戶數或營收門檻；Qwen-Image 2.1、MiniMax M2.7 不能商用；MiniMax-H3 與騰訊混元排除部分地區（H3 連做出來的影片都不能在美、歐盟、英、韓播）。</li>
+</ol>
+<h2 tabindex="-1" id="_2">一、種子影片在講什麼</h2>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_2"><table>
+<thead>
+<tr>
+<th class="nw">主題</th>
+<th>影片的判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>美國 TRACE Act</td>
+<td>提案、還不是法律；管的是平台上傳與下載登記（受關注國家公司做的或其衍生模型，再加上參數門檻或商務部點名等條件），條文沒提你硬碟裡已有的檔案</td>
+</tr>
+<tr>
+<td>中國出口管制</td>
+<td>23 項 AI 技術徵求意見，已開源的不管、之後要開源的給方便</td>
+</tr>
+<tr>
+<td>為什麼還要搬</td>
+<td>三隻手能關門：作者刪庫（WizardLM-2 前例）、條款改版（MiniMax M2.7 改成商用要書面同意）、平台選最省事的下架</td>
+</tr>
+<tr>
+<td>怎麼挑</td>
+<td>先搬「用得到又跑得動」的，不搬最強的（Kimi K3.1 Pro 1,561 GB 是磚頭）；只搬一個就搬 Qwen4-35B-A3B</td>
+</tr>
+<tr>
+<td>硬體</td>
+<td>顯存決定跑不跑得起來，算力決定多快；16 GB 是建議起點；3060 每 GB 最便宜；不要為了備份買顯卡</td>
+</tr>
+</tbody>
+</table></div>
+<p>影片附的「照顯卡挑一個」：</p>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_2"><table>
+<thead>
+<tr>
+<th class="nw">你的電腦</th>
+<th class="nw">模型</th>
+<th class="nw">檔案</th>
+<th class="nw">大小</th>
+<th class="nw">授權</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 GB 顯卡，或 16 GB 記憶體筆電</td>
+<td>Qwen3.5-9B</td>
+<td>Q4_K_M</td>
+<td>5.7 GB</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>12 GB</td>
+<td>Gemma 4 12B</td>
+<td>Q4_K_M</td>
+<td>7.1 GB</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>16 GB</td>
+<td>gpt-oss-20B</td>
+<td>Q4_K_M</td>
+<td>11.6 GB</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>24 GB</td>
+<td>Qwen3.8-27B</td>
+<td>UD-Q4_K_M</td>
+<td>16.6 GB</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>24 GB 想更強</td>
+<td>Qwen4-35B-A3B</td>
+<td>UD-IQ4_XS</td>
+<td>32.0 GB</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>兩張 24 GB</td>
+<td>Qwen4-35B-A3B</td>
+<td>UD-Q4_K_M</td>
+<td>35.2 GB</td>
+<td>Apache 2.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>研究代理逐一對過 Hugging Face 檔案樹，上表大小全部吻合。</p>
+<h2 tabindex="-1" id="_3">二、跑不跑得起來：記憶體需求</h2>
+<p><code>需要 = 權重檔 + KV 快取 + 約 1 GB 保留</code>。llama.cpp 預設 <code>--fit</code> 會替每張卡留 1024 MiB、最低保 4096 上下文，這就是影片「檔案要比顯存小 1 到 2 GB」的來源。Windows 桌面本身也吃顯存。</p>
+<h3 tabindex="-1" id="llama-31-8bllamacpp-quantize-readme">量化的實際位元數（檔案層級，Llama-3.1-8B，llama.cpp quantize README）</h3>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="llama-31-8bllamacpp-quantize-readme"><table>
+<thead>
+<tr>
+<th class="nw">量化</th>
+<th>位元／參數</th>
+<th class="nw">備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q2_K</td>
+<td>3.16</td>
+<td>品質明顯下降</td>
+</tr>
+<tr>
+<td>Q3_K_M</td>
+<td>4.00</td>
+<td></td>
+</tr>
+<tr>
+<td>IQ4_XS</td>
+<td>4.46</td>
+<td>24 GB 卡塞 Qwen4 用的就是它</td>
+</tr>
+<tr>
+<td>Q4_K_M</td>
+<td>4.89</td>
+<td>最常見，影片建議「不確定就選它」</td>
+</tr>
+<tr>
+<td>Q5_K_M</td>
+<td>5.70</td>
+<td></td>
+</tr>
+<tr>
+<td>Q6_K</td>
+<td>6.56</td>
+<td></td>
+</tr>
+<tr>
+<td>Q8_0</td>
+<td>8.50</td>
+<td>幾乎無損</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td>16.0</td>
+<td>原檔</td>
+</tr>
+<tr>
+<td>MXFP4（gpt-oss）</td>
+<td>4.25（專家層）</td>
+<td>整檔約 4.3 到 4.6</td>
+</tr>
+</tbody>
+</table></div>
+<h3 tabindex="-1" id="kv">KV 快取</h3>
+<p><code>每 token = 2 × 全注意力層數 × KV 頭數 × 頭維度 × 每元素位元組</code>，乘上上下文長度就是總量（f16 每元素 2 bytes，q8_0 約 1.06）。</p>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="kv"><table>
+<thead>
+<tr>
+<th class="nw">模型</th>
+<th>每 token</th>
+<th class="nw">8K</th>
+<th class="nw">32K</th>
+<th class="nw">128K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Llama-3.1-8B</td>
+<td>128 KiB</td>
+<td>1.0 GiB</td>
+<td>4 GiB</td>
+<td>16 GiB</td>
+</tr>
+<tr>
+<td>Llama-3.3-70B</td>
+<td>320 KiB</td>
+<td>2.5 GiB</td>
+<td>10 GiB</td>
+<td>40 GiB</td>
+</tr>
+<tr>
+<td>Qwen3-Coder-30B-A3B</td>
+<td>96 KiB</td>
+<td>0.75 GiB</td>
+<td>3 GiB</td>
+<td>12 GiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qwen3.5 以後的混合注意力（Gated DeltaNet）模型只有部分層有 KV，其餘是固定大小的狀態，長上下文便宜很多；儀表板沒有逐一取 <code>config.json</code> 的模型，用參數量粗估（MoE 打五折），屬估算。</p>
+<h2 tabindex="-1" id="_4">三、多快：生成速度公式與校準</h2>
+<div class="copyable"><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="code-1" aria-label="複製第 1 段程式碼"><svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button><span class="tip" role="status"></span></span><pre><code id="code-1">tok/s = 1 / ( 每 token 讀取量 / (eff × 頻寬) + t_fixed )
+每 token 讀取量 = 活躍權重 + 該上下文長度下的 KV
+</code></pre></div>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_4"><table>
+<thead>
+<tr>
+<th class="nw">資料組</th>
+<th class="nw">卡</th>
+<th>頻寬 GB/s</th>
+<th>實測 tok/s</th>
+<th>公式 tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>llama.cpp 官方 Llama-2-7B Q4_0（3.82 GB，短上下文）</td>
+<td>RTX 3060 12GB</td>
+<td>360</td>
+<td>75.6</td>
+<td>73</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>RTX 4090</td>
+<td>1008</td>
+<td>186.2</td>
+<td>169</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>RTX 5090</td>
+<td>1792</td>
+<td>290.0</td>
+<td>249</td>
+</tr>
+<tr>
+<td>影片附表 Qwen3 8B 4-bit，16K 上下文</td>
+<td>RTX 3060</td>
+<td>360</td>
+<td>42</td>
+<td>42</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>RTX 4060 Ti 16GB</td>
+<td>288</td>
+<td>34</td>
+<td>34</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>RTX 5090</td>
+<td>1792</td>
+<td>145</td>
+<td>165</td>
+</tr>
+</tbody>
+</table></div>
+<p>兩組一起擬合得 <code>eff = 0.88</code>、<code>t_fixed = 1.6 ms</code>，16 筆最大誤差約 15%：快卡在短上下文偏保守（5090 低估 14%），在長上下文偏樂觀（5090 高估 14%）；3090 實測一向比頻寬推算低約一成。同一張卡在短上下文和 16K 上下文差將近一倍，原因就是 KV 也要讀，這也是儀表板把上下文長度做成滑桿的理由。</p>
+<div style="overflow-x:auto;margin:12px 0 4px" tabindex="0" aria-label="速度校準圖，可左右捲動"><svg viewBox="0 0 760 368" width="100%" role="img" aria-label="公式估算與實測生成速度對照：9 筆，最大誤差約 22%" style="max-width:760px;min-width:600px;display:block;font-family:inherit"><g style="font-size:12px;fill:var(--mute)"><circle cx="170" cy="16" r="6" style="fill:#3987e5"/><text x="182" y="20">實測（上）</text><rect x="264.5" y="10.5" width="10" height="10" transform="rotate(45 269.5 15.5)" style="fill:#d95926"/><text x="282" y="20">公式估算（下）</text><text x="740" y="20" text-anchor="end">tok/s</text></g><line x1="170.0" x2="170.0" y1="34" y2="328" style="stroke:var(--line)"/><text x="170.0" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">0</text><line x1="259.1" x2="259.1" y1="34" y2="328" style="stroke:var(--line)"/><text x="259.1" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">50</text><line x1="348.1" x2="348.1" y1="34" y2="328" style="stroke:var(--line)"/><text x="348.1" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">100</text><line x1="437.2" x2="437.2" y1="34" y2="328" style="stroke:var(--line)"/><text x="437.2" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">150</text><line x1="526.2" x2="526.2" y1="34" y2="328" style="stroke:var(--line)"/><text x="526.2" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">200</text><line x1="615.3" x2="615.3" y1="34" y2="328" style="stroke:var(--line)"/><text x="615.3" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">250</text><line x1="704.4" x2="704.4" y1="34" y2="328" style="stroke:var(--line)"/><text x="704.4" y="346" text-anchor="middle" style="font-size:11px;fill:var(--mute)">300</text><text x="158" y="60.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">3060・短上下文</text><line x1="304.7" x2="300.0" y1="50.0" y2="62.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="304.7" cy="50.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>3060・短上下文 實測 75.6</title></circle><rect x="295.0" y="57.0" width="10" height="10" transform="rotate(45 300.0 62.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>3060・短上下文 公式 73</title></rect><text x="316.7" y="60.0" style="font-size:11.5px;fill:var(--mute)">75.6 / 73（-3%）</text><text x="158" y="92.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">4090・短上下文</text><line x1="501.7" x2="471.0" y1="82.0" y2="94.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="501.7" cy="82.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>4090・短上下文 實測 186.2</title></circle><rect x="466.0" y="89.0" width="10" height="10" transform="rotate(45 471.0 94.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>4090・短上下文 公式 169</title></rect><text x="513.7" y="92.0" style="font-size:11.5px;fill:var(--mute)">186.2 / 169（-9%）</text><text x="158" y="124.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">5090・短上下文</text><line x1="686.6" x2="613.5" y1="114.0" y2="126.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="686.6" cy="114.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>5090・短上下文 實測 290</title></circle><rect x="608.5" y="121.0" width="10" height="10" transform="rotate(45 613.5 126.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>5090・短上下文 公式 249</title></rect><text x="601.5" y="124.0" text-anchor="end" style="font-size:11.5px;fill:var(--mute)">290 / 249（-14%）</text><line x1="8" x2="740" y1="136.0" y2="136.0" style="stroke:var(--line);stroke-dasharray:3 4"/><text x="158" y="156.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">3060・16K</text><line x1="244.8" x2="244.8" y1="146.0" y2="158.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="244.8" cy="146.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>3060・16K 實測 42</title></circle><rect x="239.8" y="153.0" width="10" height="10" transform="rotate(45 244.8 158.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>3060・16K 公式 42</title></rect><text x="256.8" y="156.0" style="font-size:11.5px;fill:var(--mute)">42 / 42（+0%）</text><text x="158" y="188.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">4060 Ti 16GB・16K</text><line x1="230.6" x2="230.6" y1="178.0" y2="190.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="230.6" cy="178.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>4060 Ti 16GB・16K 實測 34</title></circle><rect x="225.6" y="185.0" width="10" height="10" transform="rotate(45 230.6 190.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>4060 Ti 16GB・16K 公式 34</title></rect><text x="242.6" y="188.0" style="font-size:11.5px;fill:var(--mute)">34 / 34（+0%）</text><text x="158" y="220.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">5090・16K</text><line x1="428.3" x2="463.9" y1="210.0" y2="222.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="428.3" cy="210.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>5090・16K 實測 145</title></circle><rect x="458.9" y="217.0" width="10" height="10" transform="rotate(45 463.9 222.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>5090・16K 公式 165</title></rect><text x="475.9" y="220.0" style="font-size:11.5px;fill:var(--mute)">145 / 165（+14%）</text><line x1="8" x2="740" y1="232.0" y2="232.0" style="stroke:var(--line);stroke-dasharray:3 4"/><text x="158" y="252.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">MoE 3060 gpt-oss-20b</text><line x1="286.7" x2="284.0" y1="242.0" y2="254.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="286.7" cy="242.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>MoE 3060 gpt-oss-20b 實測 65.5</title></circle><rect x="279.0" y="249.0" width="10" height="10" transform="rotate(45 284.0 254.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>MoE 3060 gpt-oss-20b 公式 64</title></rect><text x="298.7" y="252.0" style="font-size:11.5px;fill:var(--mute)">65.5 / 64（-2%）</text><text x="158" y="284.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">MoE 4090 Qwen4-35B</text><line x1="451.4" x2="476.4" y1="274.0" y2="286.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="451.4" cy="274.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>MoE 4090 Qwen4-35B 實測 158</title></circle><rect x="471.4" y="281.0" width="10" height="10" transform="rotate(45 476.4 286.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>MoE 4090 Qwen4-35B 公式 172</title></rect><text x="488.4" y="284.0" style="font-size:11.5px;fill:var(--mute)">158 / 172（+9%）</text><text x="158" y="316.0" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">MoE 5090 Qwen4-35B</text><line x1="476.4" x2="542.3" y1="306.0" y2="318.0" style="stroke:var(--mute);stroke-width:1.5"/><circle cx="476.4" cy="306.0" r="5.5" style="fill:#3987e5;stroke:var(--panel);stroke-width:2"><title>MoE 5090 Qwen4-35B 實測 172</title></circle><rect x="537.3" y="313.0" width="10" height="10" transform="rotate(45 542.3 318.0)" style="fill:#d95926;stroke:var(--panel);stroke-width:2"><title>MoE 5090 Qwen4-35B 公式 209</title></rect><text x="554.3" y="316.0" style="font-size:11.5px;fill:var(--mute)">172 / 209（+22%）</text></svg></div>
+
+<p><em>圖：上 6 筆是 dense 模型的校準點，下 3 筆是 MoE（加 1.9 ms 路由成本後）。圓點（上）是實測，菱形（下）是公式，括號內是公式相對實測的誤差。</em></p>
+<p><strong>MoE 另加路由成本。</strong> 同一條公式直接套到 MoE 會高估一倍（Qwen4-35B-A3B 在 5090 算出 347 tok/s，實測約 172）。專家路由與較多的小核心呼叫讓每個 token 多約 1.9 ms：加上這一項後，5090 估 209、4090 估 172（全放顯存時；實測 158），3060 跑 gpt-oss-20b（專家卸載到 RAM、16K 上下文）估 64，實測 64 到 67。MoE 的估計誤差較大，約 ±30%。</p>
+<p><strong>儀表板的「自動」量化</strong>：先挑順暢度等級最好的量化，同一級裡再挑品質最高的。例如只用 CPU 跑 Qwen3.5-9B，Q8 放得下但只有 5 tok/s（勉強），Q4 有 8 tok/s（可用），自動會選 Q4。gpt-oss 這類原生 4-bit（MXFP4）模型，Q8 檔只比 Q4 大 4%，所以不會因為選較低的量化而變小。</p>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_4"><table>
+<thead>
+<tr>
+<th class="nw">後端</th>
+<th>效率（相對理論頻寬）</th>
+<th class="nw">依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CUDA</td>
+<td>0.88</td>
+<td>上表</td>
+</tr>
+<tr>
+<td>ROCm／Vulkan（AMD）</td>
+<td>0.80 到 0.82</td>
+<td>RX 7900 XTX 167／183 tok/s；Strix Halo 實測約 215 GB/s</td>
+</tr>
+<tr>
+<td>Metal（Apple）</td>
+<td>約 0.65（0.53 到 0.78）</td>
+<td>M2 Ultra 94、M4 Max 83、M5 Ultra 179 tok/s（7B Q4_0）</td>
+</tr>
+<tr>
+<td>只用 CPU</td>
+<td>約 0.55</td>
+<td>DeepSeek-R1 14B Q4_K_M（9 GB）在 Ryzen AI 5 340 約 5.8 tok/s</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>讀提示詞（prefill）</strong> 看算力：<code>pp ≈ 有效 TFLOPS × 10^12 ÷ (2 × 活躍參數)</code>；GeForce 上 llama.cpp 量化矩陣乘約為表列 FP32 TFLOPS 的兩倍。</p>
+<p><strong>多快算順？</strong> 英文默讀約 238 字／分（Brysbaert 2019 統合分析，約 5 tok/s），中文約每秒 4 到 6 個 token。推理模型要先吐上千個思考 token，所以儀表板分級訂為：<strong>20 以上順暢、8 到 20 可用、放得下但不到 8 算勉強、放不下就是跑不動</strong>。</p>
+<h2 tabindex="-1" id="moe">四、卸載、MoE 與多卡</h2>
+<ul>
+<li><strong>部分卸載</strong>：時間是兩段相加：<code>GPU 那段 ÷ GPU 頻寬 + RAM 那段 ÷ RAM 頻寬</code>。雙通道 DDR5 只有約 80 到 96 GB/s，所以 dense 模型一半放 RAM，速度就接近純 RAM。實測：Llama 3.1 70B（43 GB）在 4090＋7900X 約 3.1 tok/s。</li>
+<li><strong>MoE 專家卸載</strong>：注意力、共享層、KV 留在 GPU，路由專家放 RAM（llama.cpp <code>--n-cpu-moe</code>、<code>-ot</code>）。每 token 只讀被選中的專家，所以掉速少：3060 12GB＋DDR4 跑 gpt-oss-20b 在 16K 上下文仍有 64 到 67 tok/s；5090 搭 <code>--n-cpu-moe 21</code> 跑 gpt-oss-120b 約 30 tok/s。</li>
+<li><strong>多卡</strong>：llama.cpp 預設 <code>-sm layer</code> 是管線式，加容量、不加頻寬，單路生成約一張卡的 0.9 倍（兩張 5060 Ti 跑 Qwen3.8-27B：22.47 vs 單卡頻寬推算值）。張量平行（<code>-sm tensor</code>、vLLM）才會變快，但要 NCCL、flash attention，很多 MoE／混合架構還不支援。</li>
+<li><strong>電力</strong>：影片算過六張 4090 滿載約 2,700 W、六張 5090 約 3,450 W，台灣一般插座約 1,650 W；4090 鎖到 290 W 聊天幾乎不變慢（影片引用）。</li>
+</ul>
+<h2 tabindex="-1" id="_5">五、生圖與生影片</h2>
+<p>擴散模型是<strong>算力瓶頸</strong>：<code>時間 ≈ 步數 × CFG 次數 × 每步運算量 ÷ (效率 × TFLOPS)</code>，跨卡大致和 TFLOPS 成反比，解析度與片長超線性增加。FP8 只在 Ada 以後（SM 8.9+）才加速，NVFP4 要 Blackwell。</p>
+<ul>
+<li>ComfyUI 預設非同步權重串流，官方說最大的開放模型也能在 4 GB 顯存＋8 GB RAM 跑，只是慢；跑影片主記憶體建議 64 GB。</li>
+<li>影片引用的實測：8 GB 卡跑 5 秒片段 12 到 20 分鐘；12 GB（3060）裝加速約 4 分半（MiniMax-H3，Turbo 8 步）；16 GB 約 2 到 7 分鐘；24 GB 連放大 2 到 3 分鐘。</li>
+<li>LightX2V 官方：Wan 2.2 I2V 480p 在 5090 上 40 步要 787 秒、4 步蒸餾版 10.7 秒，差 70 倍。選蒸餾版、加速 LoRA 比換卡有效。</li>
+</ul>
+<p>儀表板對每個生圖、影片、語音模型給「最低顯存」（低顯存模式＋分塊交換）與「建議顯存」兩個門檻，時間以 RTX 4090 的參考值依 TFLOPS 換算，屬估算。</p>
+<h2 tabindex="-1" id="_6">六、硬體重點</h2>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_6"><table>
+<thead>
+<tr>
+<th class="nw">硬體</th>
+<th class="nw">記憶體</th>
+<th>頻寬 GB/s</th>
+<th class="nw">備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTX 3060 12GB</td>
+<td>12 GB</td>
+<td>360</td>
+<td>每 GB 最便宜（日本拍賣中位數約 NT$9,300）</td>
+</tr>
+<tr>
+<td>RTX 4060 8GB</td>
+<td>8 GB</td>
+<td>272</td>
+<td>二手價與 3060 差不多，但少 4 GB</td>
+</tr>
+<tr>
+<td>RTX 5060 Ti 16GB</td>
+<td>16 GB</td>
+<td>448</td>
+<td>影片建議的起點級距</td>
+</tr>
+<tr>
+<td>RTX 3090</td>
+<td>24 GB</td>
+<td>936</td>
+<td>二手 24 GB 首選</td>
+</tr>
+<tr>
+<td>RTX 4090</td>
+<td>24 GB</td>
+<td>1008</td>
+<td></td>
+</tr>
+<tr>
+<td>RTX 5090</td>
+<td>32 GB</td>
+<td>1792</td>
+<td>美國二手平均開價 US$6,667，當年定價的三倍多</td>
+</tr>
+<tr>
+<td>Apple M4 Max</td>
+<td>最高 128 GB 統一記憶體</td>
+<td>546</td>
+<td>約七成可給 GPU；可用 <code>iogpu.wired_limit_mb</code> 調高</td>
+</tr>
+<tr>
+<td>Apple M3 Ultra</td>
+<td>最高 512 GB</td>
+<td>819</td>
+<td>實測 DeepSeek R1 671B（404 GB Q4_K_M）約 20 tok/s</td>
+</tr>
+<tr>
+<td>AMD Ryzen AI Max+ 395</td>
+<td>128 GB 統一記憶體</td>
+<td>256（實測約 215）</td>
+<td>gpt-oss-120b 約 41 tok/s</td>
+</tr>
+<tr>
+<td>NVIDIA DGX Spark</td>
+<td>128 GB</td>
+<td>273</td>
+<td>Qwen3.8-27B Q4 約 12 tok/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>完整清單（含筆電、工作站卡、AMD、Intel Arc）在儀表板的硬體選單。價格是 <time datetime="2026-12-14">2026-12-14</time> 影片查的，之後會變。</p>
+<h2 tabindex="-1" id="_7">七、授權分類</h2>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_7"><table>
+<thead>
+<tr>
+<th class="nw">類別</th>
+<th class="nw">代表授權</th>
+<th class="nw">重點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>可商用</td>
+<td>Apache 2.0、MIT、Gemma 條款、GLM-5.3、OpenRAIL++、NVIDIA 開放模型授權、OpenMDW</td>
+<td>保留聲明即可；OpenRAIL 類有用途限制要傳遞下游</td>
+</tr>
+<tr>
+<td>有條件</td>
+<td>Llama 3.x／4（7 億月活）、Qwen 社群 1.0（模型即服務與 AI 工作助理要另授權）、Kimi K3（營收門檻）、Mistral 生態（模型即服務要另授權）、FLUX Kommunity（營收低於 500 萬美元）、LTX 社群（營收低於 1,000 萬美元）</td>
+<td>先讀條款，多半要登入按同意</td>
+</tr>
+<tr>
+<td>不可商用</td>
+<td>Qwen 研究授權（Qwen-Image 2.1）、MiniMax M2.7、FLUX dev 非商用、Mistral 研究授權、CC BY-NC</td>
+<td>只能研究或個人用</td>
+</tr>
+<tr>
+<td>地區限制</td>
+<td>MiniMax-H3 社群授權（排除美、歐盟、英、韓）、騰訊混元社群授權（排除歐盟、英、韓）</td>
+<td>觀眾或使用者在排除地區就不能用</td>
+</tr>
+</tbody>
+</table></div>
+<p>影片的提醒：<strong>下載那一天的授權文字要跟模型存在一起</strong>，因為條款會改（MiniMax M2.7 前例）。</p>
+<h2 tabindex="-1" id="_8">八、限制與未驗證</h2>
+<ul>
+<li>速度、生成時間都是估算，不是保證；量化品質差異、驅動、llama.cpp 版本、flash attention 開關都會讓實際值偏離 ±15% 以上。</li>
+<li>混合注意力模型的 KV 用參數量粗估；生圖、影片的最低顯存多為社群經驗值，研究代理有標「估算」。</li>
+<li>影片中的多卡、短劇與價格數字多為作者引用他人回報，本研究沒有逐一重測；六張卡那格作者自己說是照檔案大小估的。</li>
+<li>授權摘要是幫助篩選，不是法律意見；以各模型頁的授權原文為準。</li>
+</ul>
+<p>綜整代理標出的待驗證項目（共 12 條）：</p>
+<ul>
+<li>Krea 2 Turbo 的授權（LICENSE.pdf 需登入，未讀）：commercial 暫標 conditional。</li>
+<li>Gemma 4 E2B/E4B/26B-A4B、Qwen3-Coder-30B、KAT-Coder、GLM-5.3、MiniMax-M2.7 的活躍參數（取自名稱或姊妹模型 README，列在 est）。</li>
+<li>所有生成類模型的 vram_min_gb／vram_typ_gb（由檔案大小與卸載實務推估，列在 est）。</li>
+<li>裝置 [回憶] 項目：部分 TDP、A6000／6000 Ada 頻寬與 MSRP、Apple M1-M4 記憶體選項、Arc B580 規格、RX 7900 XTX TFLOPS/TDP。</li>
+<li>Apple GPU 預設可用記憶體比例（2/3 為社群說法，非 Apple 文件）。</li>
+<li>影片逐字稿的多卡與 VRAM 分級軼事（未指名模型、未附來源）。</li>
+<li>廠商／媒體標題：Qwen4 在 5090 710 tok/s、DeepSeek <span class="nw">V4.1</span> Flash 在 5090 27 tok/s。</li>
+<li>LatentSync 1.6 約 18 GB 顯存（回憶值）；Wan 2.2 S2V 發布月份已改用官方 repo 建立日。</li>
+<li>LTX-2.5 的約束性 LICENSE 在 GitHub，研究線讀的是 HF 卡片與 GitHub 檔（商用門檻 1,000 萬美元一致）。</li>
+<li>Llama 3.x／4 授權的 MAU 與地區條款未重讀全文（repo 需核准）。</li>
+<li>DGX Spark、Strix Halo、Gorgon Halo 的 usable_gb 為估計。</li>
+<li>中文閱讀速度與 token/字比例為估計。</li>
+</ul>
+<p>沒有收進儀表板的項目：</p>
+<div class="table-wrap" role="region" tabindex="0" aria-labelledby="_8"><table>
+<thead>
+<tr>
+<th class="nw">項目</th>
+<th class="nw">原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WizardLM-2</td>
+<td>微軟官方頁 2024-04 撤下至今打不開；HF 只有非官方副本。種子也只當歷史提及。</td>
+</tr>
+<tr>
+<td>Seedance</td>
+<td>只在雲端，沒有可下載權重（種子同樣標註）。</td>
+</tr>
+<tr>
+<td>Wan 2.5 / 2.6 / 3.0（開放權重）</td>
+<td>HF 上只找到空的或非官方 repo，無法確認存在；Wan 2.2 為最新開放版本。</td>
+</tr>
+<tr>
+<td>去拒答／abliterated 改版（如 AtomicChat Qwen4 uncensored）</td>
+<td>種子不建議、不附連結，本資料集不收。</td>
+</tr>
+<tr>
+<td>社群「DeepSeek-V4 蒸餾」Qwen3.5-9B 微調</td>
+<td>非 DeepSeek 官方，影片提醒標題誤導；不收。</td>
+</tr>
+<tr>
+<td>OmniVoice (k2-fsa)</td>
+<td>HF metadata 沒有授權資訊，無法判定。</td>
+</tr>
+<tr>
+<td>jina-embeddings-v4</td>
+<td>授權未查證，略過。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 tabindex="-1" id="_9">來源</h2>
+<ul>
+<li>影片：<a href="https://www.youtube.com/watch?v=_7WovW3MprQ">https://www.youtube.com/watch?v=_7WovW3MprQ</a>（配套文件見說明欄）</li>
+<li>llama.cpp CUDA／ROCm／Vulkan／Metal 跑分討論：<a href="https://github.com/ggml-org/llama.cpp/discussions/15013">https://github.com/ggml-org/llama.cpp/discussions/15013</a>、<a href="https://github.com/ggml-org/llama.cpp/discussions/15021">https://github.com/ggml-org/llama.cpp/discussions/15021</a>、<a href="https://github.com/ggml-org/llama.cpp/discussions/4167">https://github.com/ggml-org/llama.cpp/discussions/4167</a>、<a href="https://github.com/ggml-org/llama.cpp/discussions/15396">https://github.com/ggml-org/llama.cpp/discussions/15396</a></li>
+<li>量化位元數：llama.cpp <code>tools/quantize/README.md</code></li>
+<li>硬體實測：hardware-corner.net（Qwen3.8-27B 多卡與 Apple 測試）、geerlingguy/ai-benchmarks、LocalScore</li>
+<li>擴散模型：ComfyUI <code>model_management.py</code> 與 README、LightX2V 模型卡</li>
+<li>閱讀速度：Brysbaert (2019), <em>How many words do we read per minute?</em></li>
+<li>各模型的 Hugging Face 模型頁與授權檔（儀表板每張卡片都連回模型頁）</li>
+</ul></article>
+    <nav class="sidetoc" id="toc" aria-label="目錄"><div class="sidetoc-h">目錄<button class="icon-btn" id="toc-close" type="button" aria-label="收合目錄" style="padding:2px 6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="toc">
+<ul>
+<li><a href="#_1">結論</a></li>
+<li><a href="#_2">一、種子影片在講什麼</a></li>
+<li><a href="#_3">二、跑不跑得起來：記憶體需求</a><ul>
+<li><a href="#llama-31-8bllamacpp-quantize-readme">量化的實際位元數（檔案層級，Llama-3.1-8B，llama.cpp quantize README）</a></li>
+<li><a href="#kv">KV 快取</a></li>
+</ul>
+</li>
+<li><a href="#_4">三、多快：生成速度公式與校準</a></li>
+<li><a href="#moe">四、卸載、MoE 與多卡</a></li>
+<li><a href="#_5">五、生圖與生影片</a></li>
+<li><a href="#_6">六、硬體重點</a></li>
+<li><a href="#_7">七、授權分類</a></li>
+<li><a href="#_8">八、限制與未驗證</a></li>
+<li><a href="#_9">來源</a></li>
+</ul>
+</div>
+</nav>
+  </div>
+</div>
+<button class="fab" id="fab" type="button" aria-label="開啟目錄" aria-controls="toc" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
+<script>(function(){var K='readme-theme',meta=document.querySelector('meta[name="color-scheme"]'),mq=matchMedia('(prefers-color-scheme: dark)'),b=document.getElementById('theme');if(!meta||!b)return;b.addEventListener('click',function(){var shown=meta.content==='dark'||(meta.content!=='light'&&mq.matches)?'dark':'light',next=shown==='dark'?'light':'dark',sys=mq.matches?'dark':'light';try{if(next===sys)localStorage.removeItem(K);else localStorage.setItem(K,next)}catch(e){}meta.content=next===sys?'light dark':next;});addEventListener('storage',function(e){if(e.key===K)meta.content=e.newValue||'light dark'});})();
+
+(function(){
+  var body=document.body,KEY_C='readme-toc-collapsed';
+  function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+  var mobile=matchMedia('(max-width:960px)'),fab=document.getElementById('fab');
+  function setCollapsed(c,remember){body.classList.toggle('toc-collapsed',c);fab.setAttribute('aria-expanded',String(!c));
+    if(remember&&!mobile.matches)store(KEY_C,c?'1':'0');}
+  setCollapsed(mobile.matches?true:load(KEY_C)==='1');
+  document.getElementById('toc-close').onclick=function(){setCollapsed(true,true);fab.focus()};
+  fab.onclick=function(){setCollapsed(false,true);var a=document.querySelector('.sidetoc a');if(a)a.focus()};
+
+  // 目錄高亮：原生 scroll-target-group + :target-current，不支援時用 IntersectionObserver；aria-current 同步給報讀軟體
+  var links=[].slice.call(document.querySelectorAll('.sidetoc a[href^="#"]'));
+  function target(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}
+  links.forEach(function(a){a.addEventListener('click',function(){if(mobile.matches)setCollapsed(true)})});
+  if(CSS.supports('scroll-target-group: auto')){
+    var sync=function(){var cur=document.querySelector('.sidetoc a:target-current');
+      links.forEach(function(a){a.setAttribute('aria-current',a===cur?'true':'false')})};
+    // scrollend 當下 :target-current 可能尚未更新（實測落後一格），等下一個 frame 再讀
+    sync();document.addEventListener('scrollend',function(){requestAnimationFrame(function(){requestAnimationFrame(sync)})});
+  }else if(links.length&&'IntersectionObserver' in window){
+    var heads=links.map(target).filter(Boolean);
+    var mark=function(){var cur=heads[0];heads.forEach(function(h){if(h.getBoundingClientRect().top<=96)cur=h});
+      links.forEach(function(a){var on=target(a)===cur;a.classList.toggle('target-current',on);a.setAttribute('aria-current',on?'true':'false')})};
+    var io=new IntersectionObserver(mark,{rootMargin:'-96px 0px 0px 0px'});heads.forEach(function(h){io.observe(h)});
+    // 一次跳過好幾節時，沒有標題跨越觀察邊界、IO 不會觸發（實測）：捲動停下後再重算一次
+    var t;function settle(){clearTimeout(t);t=setTimeout(mark,80)}
+    addEventListener('scroll',settle,{passive:true});addEventListener('scrollend',mark);
+  }
+
+  // 複製按鈕：Invoker Commands（command="--copy"），不支援時退回 click；回饋寫進 role="status" 氣泡，成功失敗都顯示
+  var timers=new WeakMap(),last='';
+  function report(b,ok){var tip=b.nextElementSibling;clearTimeout(timers.get(b));
+    b.removeAttribute('data-copied');b.removeAttribute('data-failed');tip.textContent='';
+    var msg=ok?'已複製':'複製失敗';if(msg===last)msg+='\u00A0';last=msg;
+    void b.offsetWidth;b.setAttribute(ok?'data-copied':'data-failed','');
+    requestAnimationFrame(function(){tip.textContent=msg});
+    timers.set(b,setTimeout(function(){b.removeAttribute('data-copied');b.removeAttribute('data-failed');tip.textContent=''},2000));}
+  function legacyCopy(t){var prev=document.activeElement,f=document.createElement('textarea');f.value=t;f.setAttribute('readonly','');
+    f.style.cssText='position:fixed;inset-block-start:0;opacity:0';document.body.append(f);f.select();
+    try{return document.execCommand('copy')}finally{f.remove();if(prev&&prev.focus)prev.focus({preventScroll:true})}}
+  function copy(b,el){var t=el.innerText.trim();if(!t)return;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){if(!legacyCopy(t))throw new Error('copy')})
+      .then(function(){report(b,true)},function(){report(b,false)});}
+  document.addEventListener('command',function(e){if(e.command==='--copy')copy(e.source,e.target)},true);
+  if(!('CommandEvent' in window)){document.addEventListener('click',function(e){if(e.defaultPrevented)return;
+    var b=e.target.closest&&e.target.closest('button[command="--copy"]');if(!b)return;
+    var t=document.getElementById(b.getAttribute('commandfor'));if(t)copy(b,t);});}
+})();
+</script>
+</body>
+</html>
