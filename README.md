@@ -15,6 +15,8 @@
 
 **[🌐 開啟卡片式首頁](https://round-table-superpowers.github.io/se-research-nook/README.html)**
 
+<sub>GitHub 不讓 README 的連結另開分頁：按住 Ctrl（Mac 按 ⌘）或用滑鼠中鍵點。卡片式首頁裡的頁面都會另開分頁。</sub>
+
 </div>
 
 ---
